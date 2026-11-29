@@ -111,7 +111,8 @@ body{font-family:'Poppins','Noto Sans Gujarati',system-ui,sans-serif;background:
             <input type="file" id="fileInput" name="menu_files[]" accept="image/*,application/pdf" multiple hidden>
           </div>
           <div id="previews" class="d-flex flex-wrap gap-2 mt-3"></div>
-          <div class="d-flex justify-content-between mt-4">
+          <div class="mt-4" style="max-width:340px"><?= captchaField('signup') ?></div>
+          <div class="d-flex justify-content-between mt-2">
             <button type="button" class="btn btn-light" onclick="goStep(1)"><i class="bi bi-arrow-left"></i> Back</button>
             <div class="d-flex gap-2">
               <button type="button" class="btn btn-outline-secondary" onclick="submitSignup(true)">Skip &amp; create</button>
@@ -137,6 +138,7 @@ body{font-family:'Poppins','Noto Sans Gujarati',system-ui,sans-serif;background:
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= e(assetUrl('assets/js/app.js')) ?>"></script>
+<?= captchaScripts() ?>
 <script>
 const BASE = '<?= e(BASE_URL) ?>';
 let files = [];
@@ -186,6 +188,12 @@ function renderPreviews(){
 // ---- Submit ----
 function submitSignup(skip){
   if(!validStep1()){ _goStep(1); return; }
+  const capBox = document.querySelector('.ak-captcha[data-ctx="signup"]');
+  if(capBox && !AKCaptcha.value('signup')){
+    AK.toast('error','Please complete the security check');
+    const ci = capBox.querySelector('input[type="text"]'); if(ci) ci.focus();
+    return;
+  }
   goStep(3);
   const fd = new FormData(document.getElementById('signupForm'));
   fd.delete('menu_files[]');
@@ -199,9 +207,13 @@ function submitSignup(skip){
     .then(r=>r.json())
     .then(res=>{
       if(res.status==='success'){ showDone(res.data); }
-      else { showError(res.message||'Signup failed'); }
+      else if(res.data && res.data.captcha==='refresh'){
+        // Wrong / expired security code: back to step 2 with a fresh code (keeps everything typed).
+        AKCaptcha.reset('signup'); _goStep(2); AK.toast('error', res.message);
+      }
+      else { AKCaptcha.reset('signup'); showError(res.message||'Signup failed'); }
     })
-    .catch(()=>showError('Network error. Please try again.'));
+    .catch(()=>{ AKCaptcha.reset('signup'); showError('Network error. Please try again.'); });
 }
 function showError(msg){
   document.getElementById('processing').style.display='none';

@@ -1741,7 +1741,7 @@ function maybeTrackSiteVisit(): void {
         foreach (['/admin','/client','/waiter','/kitchen','/api','/cron','/config','/install','/standee','/assets','/uploads','/libs','/vendor'] as $ex) {
             if ($lower === $ex || strncmp($lower, $ex . '/', strlen($ex) + 1) === 0) return;
         }
-        foreach (['/invoice.php','/sitemap','/robots','/favicon'] as $ex) {
+        foreach (['/invoice.php','/captcha.php','/sitemap','/robots','/favicon'] as $ex) {
             if (strncmp($lower, $ex, strlen($ex)) === 0) return;
         }
         // Group all public restaurant menus together.

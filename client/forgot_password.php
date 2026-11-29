@@ -46,6 +46,7 @@ $mailReady = mailerEnabled();
         <?php endif; ?>
       </div>
     </div>
+    <?= captchaField('forgot') ?>
     <button id="sendBtn" class="btn btn-danger w-100" onclick="requestReset()">Send reset instructions</button>
   </div>
 
@@ -81,6 +82,7 @@ $mailReady = mailerEnabled();
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= e(assetUrl('assets/js/app.js')) ?>"></script>
+<?= captchaScripts() ?>
 <script>
 const API  = '<?= e(BASE_URL) ?>/api/auth.php';
 const msgEl = document.getElementById('msg');
@@ -102,7 +104,8 @@ function requestReset(){
   const btn = document.getElementById('sendBtn');
   btn.disabled = true; btn.textContent = 'Sending…';
 
-  AK.post(API + '?action=forgot_password', {login: v}).then(r => {
+  AK.post(API + '?action=forgot_password', {login: v, captcha: AKCaptcha.value('forgot')}).then(r => {
+    AKCaptcha.reset('forgot'); // each security code works once
     btn.disabled = false; btn.textContent = 'Send reset instructions';
     if(r && r.status === 'success'){
       say(r.message, true);
@@ -117,6 +120,7 @@ function requestReset(){
       say((r && r.message) || 'Could not send the reset instructions. Please try again.', false);
     }
   }).catch(() => {
+    AKCaptcha.reset('forgot');
     btn.disabled = false; btn.textContent = 'Send reset instructions';
     say('Network error. Please try again.', false);
   });

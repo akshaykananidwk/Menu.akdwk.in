@@ -87,7 +87,8 @@ require CONFIG_PATH . '/ai_metering.php';
 require CONFIG_PATH . '/wa_cloud.php';
 require CONFIG_PATH . '/mailer.php';
 require CONFIG_PATH . '/scheduler.php';
-require CONFIG_PATH . '/ak_earn.php';   // AK Earn partner tracking (no-op until configured)
+require CONFIG_PATH . '/ak_earn.php';
+require CONFIG_PATH . '/captcha.php';    // anti-bot check on login / OTP / sign-up / forgot password   // AK Earn partner tracking (no-op until configured)
 
 // Apply saved timezone / idle-timeout once DB helpers are available.
 if (isset($pdo)) {

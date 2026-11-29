@@ -15,6 +15,7 @@ header('Content-Type: application/json; charset=utf-8');
 if (getSetting('allow_signup', '1') !== '1') { jsonError('Registrations are currently closed.', 403); }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { jsonError('POST required.', 405); }
 csrfCheck();
+captchaRequireJson('signup'); // anti-bot: before any other check
 
 // ---- Anti-abuse -------------------------------------------------------------
 $ip = clientIp();

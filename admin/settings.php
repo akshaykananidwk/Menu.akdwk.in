@@ -29,6 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Payments
         'razorpay_key_id', 'razorpay_secret', 'razorpay_webhook_secret',
         'upi_id', 'upi_number', 'upi_payee_name',
+        // Security (CAPTCHA)
+        'captcha_provider', 'turnstile_site_key', 'turnstile_secret',
         // Localization
         'currency', 'timezone', 'date_format', 'default_language',
         // Legal
@@ -87,6 +89,7 @@ require __DIR__ . '/_header.php';
       <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-payments" type="button">Payments</button></li>
       <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-localization" type="button">Localization</button></li>
       <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-legal" type="button">Legal</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-security" type="button">Security</button></li>
     </ul>
 
     <div class="tab-content">
@@ -383,6 +386,34 @@ require __DIR__ . '/_header.php';
               <option value="gu" <?= $v('default_language', 'en') === 'gu' ? 'selected' : '' ?>>ગુજરાતી</option>
             </select>
           </div>
+        </div>
+      </div>
+
+      <!-- Security -->
+      <div class="tab-pane fade" id="tab-security">
+        <h6 class="fw-semibold mb-2"><i class="bi bi-shield-check"></i> Bot protection (CAPTCHA)</h6>
+        <p class="text-muted small">Shown on login, "Send OTP", forgot password and new sign-up, so scripts and bots cannot log in, create accounts or spend your WhatsApp/e-mail OTP credits. Staff PIN logins (waiter / kitchen / reception) never show it.</p>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">CAPTCHA type</label>
+            <?php $cp = $v('captcha_provider') ?: 'builtin'; ?>
+            <select name="captcha_provider" class="form-select">
+              <option value="builtin" <?= $cp === 'builtin' ? 'selected' : '' ?>>Built-in picture code (recommended, no setup)</option>
+              <option value="turnstile" <?= $cp === 'turnstile' ? 'selected' : '' ?>>Cloudflare Turnstile (needs the 2 keys below)</option>
+              <option value="off" <?= $cp === 'off' ? 'selected' : '' ?>>Off (not recommended)</option>
+            </select>
+            <div class="form-text">If Turnstile is chosen but a key is missing, the built-in code is used automatically.</div>
+          </div>
+          <div class="col-md-6"></div>
+          <div class="col-md-6">
+            <label class="form-label">Turnstile Site Key</label>
+            <input name="turnstile_site_key" class="form-control" value="<?= e($v('turnstile_site_key')) ?>" autocomplete="off">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Turnstile Secret Key</label>
+            <input type="password" name="turnstile_secret" class="form-control" value="<?= e($v('turnstile_secret')) ?>" autocomplete="new-password">
+          </div>
+          <div class="col-12"><div class="form-text">Free keys: dash.cloudflare.com → Turnstile → Add site → domain <code>menu.akdwk.in</code>.</div></div>
         </div>
       </div>
 

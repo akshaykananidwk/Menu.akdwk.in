@@ -87,6 +87,7 @@ try {
         // send_otp — login OTP over WhatsApp (mobile) or e-mail (PUBLIC)
         // -----------------------------------------------------------------
         case 'send_otp': {
+            captchaRequireJson('otp'); // anti-bot: checked before anything else
             // One field, both channels: `login` is preferred, `mobile` kept for
             // backward compatibility with the older login page.
             $raw = reqStr('login') !== '' ? reqStr('login') : reqStr('mobile');
@@ -138,6 +139,7 @@ try {
         //   mobile  → 6-digit reset OTP on WhatsApp
         // -----------------------------------------------------------------
         case 'forgot_password': {
+            captchaRequireJson('forgot'); // anti-bot: checked before anything else
             $raw = reqStr('login');
             $who = authIdentify($raw);
             if ($raw === '') { jsonError('Please enter your e-mail address or mobile number.'); }
@@ -217,6 +219,7 @@ try {
         // password_reset_otp — generate + WhatsApp a reset OTP (PUBLIC)
         // -----------------------------------------------------------------
         case 'password_reset_otp': {
+            captchaRequireJson('forgot'); // anti-bot: checked before anything else
             $mobile = normalizeMobile(reqStr('mobile'));
             if (!preg_match('/^[6-9]\d{9}$/', $mobile)) {
                 jsonError('Please enter a valid 10-digit mobile number.');

@@ -16,7 +16,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $login = trim($_POST['login'] ?? '');
     $ident = 'client:' . $login;
 
-    if (isLoginLocked($ident)) {
+    if ($mode !== 'otp' && !captchaCheck('login')) {
+        // Bot check first (password logins; OTP logins were checked when the OTP was sent).
+        $error = captchaError();
+    } elseif (isLoginLocked($ident)) {
         $error = __('account_locked');
     } elseif ($mode === 'otp') {
         $otp = trim($_POST['otp'] ?? '');
@@ -102,13 +105,15 @@ $siteName = getSetting('site_name', 'AK Menu System');
         <div class="mb-3 text-end">
           <a href="<?= e(BASE_URL) ?>/client/forgot_password.php" class="small text-decoration-none">Forgot password?</a>
         </div>
+        <?= captchaField('login') ?>
         <button class="btn btn-danger w-100">Login</button></form>
     </div>
     <div class="tab-pane fade" id="otp">
-      <form method="post"><?= csrfField() ?><input type="hidden" name="mode" value="otp">
+      <form method="post" novalidate onsubmit="return this.login.value.trim() !== '' && this.otp.value.trim() !== ''"><?= csrfField() ?><input type="hidden" name="mode" value="otp">
         <div class="mb-2"><label class="form-label">Registered Mobile or Email</label>
           <div class="input-group"><input name="login" id="otpMobile" class="form-control" placeholder="Mobile or email" required>
             <button type="button" class="btn btn-outline-danger" id="sendOtpBtn" onclick="sendOtp()">Send OTP</button></div></div>
+        <?= captchaField('otp', 'Security check (needed to send the OTP)') ?>
         <div id="otpMsg" class="small mb-2" style="display:none"></div>
         <div class="mb-3"><label class="form-label">Enter OTP</label>
           <input name="otp" class="form-control text-center" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" required></div>
@@ -122,6 +127,7 @@ $siteName = getSetting('site_name', 'AK Menu System');
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= e(assetUrl('assets/js/app.js')) ?>"></script>
+<?= captchaScripts() ?>
 <script>
 const otpBtn = document.getElementById('sendOtpBtn');
 const otpMsg = document.getElementById('otpMsg');
@@ -146,7 +152,8 @@ function sendOtp(){
   if(!m){ showOtpMsg('Please enter your registered mobile number or e-mail address.', false); return; }
   otpBtn.disabled = true; otpBtn.textContent = 'Sending…';
   // `login` carries either channel; `mobile` kept so older cached pages still work.
-  AK.post('<?= e(BASE_URL) ?>/api/auth.php?action=send_otp', {login:m, mobile:m}).then(r=>{
+  AK.post('<?= e(BASE_URL) ?>/api/auth.php?action=send_otp', {login:m, mobile:m, captcha: AKCaptcha.value('otp')}).then(r=>{
+    AKCaptcha.reset('otp'); // each security code works once
     if(r && r.status === 'success'){
       showOtpMsg((r.message || 'OTP sent.'), true);
       startCooldown((r.data && r.data.cooldown) ? r.data.cooldown : 30);
@@ -156,7 +163,7 @@ function sendOtp(){
       if(r && r.data && r.data.cooldown){ startCooldown(r.data.cooldown); }
       else { otpBtn.disabled = false; otpBtn.textContent = 'Send OTP'; }
     }
-  }).catch(()=>{ showOtpMsg('Network error. Please try again.', false); otpBtn.disabled = false; otpBtn.textContent = 'Send OTP'; });
+  }).catch(()=>{ AKCaptcha.reset('otp'); showOtpMsg('Network error. Please try again.', false); otpBtn.disabled = false; otpBtn.textContent = 'Send OTP'; });
 }
 </script>
 <?= akEarnScriptTag() ?>
