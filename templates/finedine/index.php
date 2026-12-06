@@ -29,27 +29,13 @@ $L = function(array $row, string $field) use ($lang) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="<?= e($secondary) ?>">
-<title><?= e($tenant['restaurant_name']) ?> — Menu</title>
-<meta name="description" content="<?= e($tenant['restaurant_name']) ?> digital menu. <?= e($tenant['address']) ?>">
-<meta property="og:type" content="restaurant.menu">
-<meta property="og:title" content="<?= e($tenant['restaurant_name']) ?> — Menu">
-<meta property="og:url" content="<?= e($menuUrl) ?>">
-<?php if ($logoUrl): ?><meta property="og:image" content="<?= e($logoUrl) ?>"><?php endif; ?>
+<?php require TEMPLATE_PATH . '/_seo_head.php'; ?>
 <link rel="manifest" href="<?= e(BASE_URL) ?>/r/manifest.php?slug=<?= e($tenant['slug']) ?>">
 <link rel="icon" href="<?= e($logoUrl ?: BASE_URL.'/assets/img/favicon.png') ?>">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&family=Noto+Sans+Gujarati:wght@400;600&display=swap" rel="stylesheet">
 <link href="<?= e(assetUrl('assets/css/app.css')) ?>" rel="stylesheet">
-<script type="application/ld+json">
-<?= json_encode([
-  '@context' => 'https://schema.org', '@type' => 'Restaurant',
-  'name' => $tenant['restaurant_name'], 'url' => $menuUrl,
-  'image' => $logoUrl, 'address' => $tenant['address'],
-  'telephone' => $tenant['mobile'],
-  'servesCuisine' => 'Indian',
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>
-</script>
 <style>
 :root{--primary:<?= e($primary) ?>;--secondary:<?= e($secondary) ?>;--accent:<?= e($accent) ?>;}
 body{font-family:<?= $lang==='gu'?"'Noto Sans Gujarati',":'' ?>'Poppins',system-ui,sans-serif;background:#0d0d0f;color:#e8e4da;padding-bottom:90px;}

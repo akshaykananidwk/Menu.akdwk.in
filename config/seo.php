@@ -208,20 +208,53 @@ function render_landing_foot(string $site): void {
 // -----------------------------------------------------------------------------
 
 /** SEO <title> for a public menu. */
-function menuSeoTitle(array $tenant): string {
-    $city = $tenant['city'] ? ' — ' . $tenant['city'] : '';
-    return $tenant['restaurant_name'] . ' Menu & Prices' . $city . ' | Order Online';
+/** Cheapest paid plan, e.g. "₹999" — used in snippets ("Plans from ₹999"). '' if none. */
+function seoStartingPrice(): string {
+    static $v = null;
+    if ($v !== null) return $v;
+    try {
+        $p = db_val('SELECT MIN(price) FROM ' . tbl('plans') . ' WHERE status = 1 AND price > 0');
+        $v = $p ? getSetting('currency', '₹') . rtrim(rtrim(number_format((float)$p, 2), '0'), '.') : '';
+    } catch (Throwable $e) { $v = ''; }
+    return $v;
 }
 
-/** Auto meta description for a public menu (item count + top items + freshness). */
+function menuSeoTitle(array $tenant): string {
+    // Matches what people type: "<restaurant> menu", "<restaurant> <city> menu price".
+    $city = !empty($tenant['city']) ? ', ' . $tenant['city'] : '';
+    return $tenant['restaurant_name'] . $city . ' — Menu with Prices ' . date('Y');
+}
+
+/**
+ * Meta description written for clicks: dish count, real price range, top
+ * dishes, veg info, a clear call to action and freshness.
+ */
 function menuSeoDescription(array $tenant, array $categories): string {
-    $count = 0; $names = [];
+    $count = 0; $names = []; $min = null; $max = null; $veg = 0;
     foreach ($categories as $c) {
-        foreach ($c['items'] as $it) { $count++; if (count($names) < 3 && !empty($it['name'])) $names[] = $it['name']; }
+        foreach ($c['items'] as $it) {
+            $count++;
+            if (count($names) < 3 && !empty($it['name'])) $names[] = $it['name'];
+            $p = (float)(($it['discount_price'] ?? 0) > 0 ? $it['discount_price'] : ($it['price'] ?? 0));
+            if ($p > 0) { $min = $min === null ? $p : min($min, $p); $max = $max === null ? $p : max($max, $p); }
+            if (!empty($it['is_veg'])) $veg++;
+        }
     }
-    $city = $tenant['city'] ? ' in ' . $tenant['city'] : '';
-    $top  = $names ? ' including ' . implode(', ', $names) : '';
-    return seoTrim("View {$tenant['restaurant_name']}'s menu{$city}. {$count}+ dishes{$top}. Order online or scan the QR code. Updated " . date('F Y') . '.', 160);
+    $cur   = ($tenant['currency'] ?? '') ?: '₹';
+    $fmt   = fn($n) => $cur . rtrim(rtrim(number_format($n, 2), '0'), '.');
+    $city  = !empty($tenant['city']) ? ' in ' . $tenant['city'] : '';
+    // Most useful facts first (Google cuts at ~155 characters): dishes + price range.
+    $head = "✓ {$tenant['restaurant_name']}{$city} menu";
+    if ($count) { $head .= ": {$count} dishes"; }
+    if ($min !== null) { $head .= ', ' . ($min == $max ? $fmt($min) : $fmt($min) . '–' . $fmt($max)); }
+    $parts = [$head];
+    if ($count && $veg === $count) { $parts[] = '100% Veg'; }
+    $parts[] = 'Order online · Updated ' . date('M Y');
+    if ($names) { array_splice($parts, 1, 0, 'Try ' . implode(', ', $names)); }
+    $out = implode('. ', $parts) . '.';
+    // Drop the dish names first if it would be cut.
+    if (mb_strlen($out) > 155 && $names) { unset($parts[1]); $out = implode('. ', $parts) . '.'; }
+    return seoTrim($out, 155);
 }
 
 /**

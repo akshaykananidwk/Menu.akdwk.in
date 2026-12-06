@@ -31,9 +31,14 @@ $niceOpens = $menuOpens >= 1000 ? round($menuOpens / 1000, 1) . 'K+' : max($menu
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="<?= e($primary) ?>">
-<title><?= e($siteName) ?> — <?= e($tagline) ?></title>
 <?php
-$seoDesc = getSetting('seo_description', $tagline . '. Create a QR code menu with AI menu import, direct & waiter ordering, live kitchen (KOT) screen and WhatsApp automation. Built for Indian restaurants, cafés and food trucks. Free 7-day trial.');
+// Keyword-first title: what people search ("QR code menu for restaurants"), then the brand.
+$seoTitle = trim((string)getSetting('seo_home_title', '')) ?: ('QR Code Menu & Online Ordering for Restaurants | ' . $siteName);
+?>
+<title><?= e($seoTitle) ?></title>
+<?php
+$seoDesc = trim((string)getSetting('seo_description', '')) ?: seoTrim('✓ Free 7-day trial' . (seoStartingPrice() ? ' · Plans from ' . seoStartingPrice() : '')
+           . '. QR code menu for restaurants, cafés & hotels — AI reads your menu photo, guests scan & order, KOT prints in the kitchen. Made in India →', 155);
 $seoKeywords = getSetting('seo_keywords', 'digital menu, QR code menu, restaurant menu system, online menu, QR menu India, digital menu card, restaurant ordering system, e-menu, contactless menu, cafe menu QR, hotel menu software, menu maker, ડિજિટલ મેનુ, QR મેનુ');
 $ogImage = $logo ? mediaUrl($logo) : (BASE_URL . '/assets/img/food/paneer-tikka.jpg');
 ?>

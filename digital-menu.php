@@ -40,8 +40,9 @@ if ($isState) {
     try { $cities = db_all('SELECT * FROM ' . tbl('seo_cities') . ' WHERE state = :st AND is_active=1 ORDER BY priority DESC', [':st' => $stateName]); }
     catch (Throwable $e2) { $cities = []; }
     $meta = [
-        'title'       => "Digital Menu &amp; QR Code Menu Software in $stateName | $site",
-        'description' => "Get a QR code menu for your restaurant anywhere in $stateName. AI menu import, online ordering, WhatsApp alerts. Free 7-day trial. Serving " . count($cities) . " cities across $stateName.",
+        'title'       => "QR Code Menu for Restaurants in $stateName (" . date('Y') . ") | $site",
+        'description' => seoTrim("✓ Free 7-day trial" . (seoStartingPrice() ? " · Plans from " . seoStartingPrice() : '')
+                         . ". QR menu & online ordering for restaurants in " . count($cities) . (count($cities) === 1 ? " city" : " cities") . " of $stateName. AI builds your menu from a photo →", 155),
         'canonical'   => absUrl($canonicalPath),
         'og_type'     => 'website',
     ];
@@ -82,8 +83,11 @@ $cityName = $city['city_name'];
 $stateSlug = strtolower(str_replace(' ', '-', (string)$city['state']));
 
 $meta = [
-    'title'       => $city['meta_title'] ?: "Digital Menu &amp; QR Code Ordering in $cityName | $site",
-    'description' => $city['meta_description'] ?: "Create a QR code menu for your $cityName restaurant in minutes. AI import, online ordering, WhatsApp. Free 7-day trial.",
+    // Written for clicks: who it is for + city + year in the title; free trial,
+    // real benefit, starting price and a call to action in the description.
+    'title'       => $city['meta_title'] ?: "QR Code Menu for $cityName Restaurants (" . date('Y') . ") | $site",
+    'description' => $city['meta_description'] ?: seoTrim("✓ Free 7-day trial" . (seoStartingPrice() ? " · Plans from " . seoStartingPrice() : '')
+                         . ". QR menu for $cityName restaurants & cafés — guests scan, order & pay by phone. AI builds your menu from a photo. Start in 5 min →", 155),
     'canonical'   => absUrl($canonicalPath),
     'og_type'     => 'website',
 ];

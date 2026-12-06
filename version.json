@@ -1,8 +1,9 @@
 {
-    "version": "1.14.0",
-    "released_on": "2026-11-29",
+    "version": "1.14.1",
+    "released_on": "2026-12-06",
     "min_php": "8.0",
     "changelog": [
+        "SEO / click-through fixes: restaurant menus sitemap was always EMPTY (SQL error) — now lists every active menu that has dishes, so Google can find and rank each restaurant's menu; all 5 menu templates now share one full SEO head (keyword title 'Restaurant, City — Menu with Prices', description with dish count + real price range, canonical, robots honouring 'Allow Google indexing', Restaurant + Menu + Breadcrumb schema); home, city, state and cuisine titles/descriptions rewritten to be shorter than Google's cut-off with the free trial, starting price and a call to action up front",
         "Bot protection (CAPTCHA) on login, Send OTP, forgot password and new sign-up — a distorted picture code made on the server (no setup) or, optionally, Cloudflare Turnstile. Checked on the server before anything else and valid only once, so scripts can't brute-force passwords, mass-create accounts or burn WhatsApp/e-mail OTP credits. Staff PIN logins are not affected. Admin → Settings → Security",
         "One login page for Super Admin and restaurants: /login",
         "AK Earn (earn.akdwk.in) partner tracking: sign-ups, plan orders, payments, renewals, refunds/cancels and the plan list are reported to the AK Earn master (signed, sent after the response, retried by the cron if the master is down). Configure in Admin → AK Earn; nothing is sent until the site key + secret are saved",

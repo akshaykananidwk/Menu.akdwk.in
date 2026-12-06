@@ -25,8 +25,8 @@ $faq = [
 ];
 
 $meta = [
-    'title'       => ucfirst($label) . " QR Menu &amp; Ordering Software | $site",
-    'description' => seoTrim("$pitch Free 7-day trial. Built for Indian $plural.", 160),
+    'title'       => ucfirst($label) . " QR Menu & Ordering (" . date('Y') . ") – Free Trial | $site",
+    'description' => seoTrim("✓ Free 7-day trial" . (seoStartingPrice() ? " · Plans from " . seoStartingPrice() : '') . ". $pitch", 155),
     'canonical'   => absUrl($canonicalPath),
 ];
 $ld = [

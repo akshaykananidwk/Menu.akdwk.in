@@ -9,19 +9,23 @@ header('Content-Type: application/xml; charset=utf-8');
 
 $per  = 40000;
 $page = max(1, (int)($_GET['p'] ?? 1));
-$key  = 'sitemap-restaurants-' . $page;
+$key  = 'sitemap-restaurants-v2-' . $page;   // v2: old cache held an empty list
 if ($c = seoCacheGet($key)) { echo $c; exit; }
 
 $base = rtrim(BASE_URL, '/');
 $off  = ($page - 1) * $per;
 
 try {
-    $rows = db_all('SELECT slug, updated_col FROM (
-                      SELECT slug, GREATEST(COALESCE(created_at,0)) AS updated_col
-                      FROM ' . tbl('tenants') . "
-                      WHERE status='active' AND allow_indexing=1 AND slug<>''
-                    ) x ORDER BY slug LIMIT $per OFFSET $off");
-} catch (Throwable $e) { $rows = []; }
+    // lastmod = latest menu change (newest item) or the sign-up date.
+    // (Was GREATEST() with ONE argument — a MySQL error, so this sitemap was always empty.)
+    $rows = db_all('SELECT t.slug, COALESCE(MAX(i.created_at), t.created_at) AS updated_col
+                    FROM ' . tbl('tenants') . ' t
+                    LEFT JOIN ' . tbl('items') . " i ON i.tenant_id = t.id AND i.status = 1
+                    WHERE t.status = 'active' AND t.allow_indexing = 1 AND t.slug <> ''
+                    GROUP BY t.id, t.slug, t.created_at
+                    HAVING COUNT(i.id) > 0
+                    ORDER BY t.slug LIMIT $per OFFSET $off");
+} catch (Throwable $e) { error_log('sitemap-restaurants: ' . $e->getMessage()); $rows = []; }
 
 $xml  = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
