@@ -10,7 +10,12 @@ header('Content-Type: application/xml; charset=utf-8');
 $base = rtrim(BASE_URL, '/');
 $now  = date('c');
 
-$children = ['sitemap-pages.xml', 'sitemap-cities.xml', 'sitemap-blog.xml'];
+$children = ['sitemap-pages.xml', 'sitemap-cities.xml'];
+// List the blog sitemap only when there is at least one published post —
+// Google reports an empty sitemap as an error.
+try { $posts = (int)db_val('SELECT COUNT(*) FROM ' . tbl('blog_posts') . " WHERE status='published'"); }
+catch (Throwable $e) { $posts = 0; }
+if ($posts > 0) { $children[] = 'sitemap-blog.xml'; }
 
 // Restaurants may need splitting into 40k chunks.
 try { $rc = (int)db_val('SELECT COUNT(*) FROM ' . tbl('tenants') . " WHERE status='active' AND allow_indexing=1 AND slug<>''"); }
