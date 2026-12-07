@@ -14,6 +14,12 @@ if (!$tenant) {
     exit;
 }
 
+if (!planHasFeature((int)$tenant['id'], 'tv_board')) {   // plan feature
+    http_response_code(403);
+    echo '<!doctype html><meta charset="utf-8"><body style="font-family:system-ui;background:#111;color:#fff;text-align:center;padding:80px">'
+       . '<h2>TV Menu Board is not included in this restaurant\'s plan.</h2><p>Upgrade from the panel → Plans &amp; Billing.</p></body>';
+    exit;
+}
 $lang     = in_array(($_GET['lang'] ?? ''), ['en', 'gu'], true) ? $_GET['lang'] : ($tenant['language'] ?: 'en');
 $menu     = getTenantMenu((int)$tenant['id'], true);
 $cats     = $menu['categories'];

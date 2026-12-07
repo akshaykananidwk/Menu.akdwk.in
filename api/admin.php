@@ -239,9 +239,7 @@ try {
             if ($name === '') { jsonError('Plan name is required.'); }
 
             // Feature flags (checkboxes) → features_json.
-            $featureKeys = ['direct_ordering', 'waiter_ordering', 'kot_screen', 'payment_gateway',
-                            'analytics', 'whatsapp', 'multi_language', 'remove_branding',
-                            'custom_domain', 'ai_photo'];
+            $featureKeys = array_keys(planFeatureRegistry());
             $features = [];
             foreach ($featureKeys as $fk) {
                 $features[$fk] = !empty($_POST[$fk]) && ($_POST[$fk] === '1' || $_POST[$fk] === 'on' || $_POST[$fk] === 'true');

@@ -67,7 +67,7 @@ body{margin:0}
 const B='<?= e($base) ?>', CSRF='<?= e($csrf) ?>';
 const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let lastMaxId=0, firstLoad=true, kotOrders={};
-AKKot.init({tenant: <?= (int)$tid ?>, name: <?= json_encode((string)($tenant['restaurant_name'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+AKKot.init({tenant: <?= (int)$tid ?>, allowed: <?= planHasFeature((int)$tid, 'auto_print') ? 'true' : 'false' ?>, name: <?= json_encode((string)($tenant['restaurant_name'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
   autoEl: document.getElementById('autoPrint'), widthEl: document.getElementById('kotWidth'), testEl: document.getElementById('kotTest')});
 window.reprint=function(id){ if(kotOrders[id]) AKKot.print(kotOrders[id]); };
 

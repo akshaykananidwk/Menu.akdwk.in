@@ -26,6 +26,7 @@ try {
         if (!$tenant) { jsonError('Restaurant not found.', 404); }
         if ($tenant['status'] !== 'active') { jsonError('Reservations are unavailable right now.', 503); }
         $tid = (int)$tenant['id'];
+        if (!planHasFeature($tid, 'reservations')) { jsonError('Table booking is not available for this restaurant. Please call them.', 403); } // plan feature
 
         $name   = trim((string)($body['name'] ?? ''));
         $mobile = preg_replace('/[^0-9]/', '', (string)($body['mobile'] ?? ''));

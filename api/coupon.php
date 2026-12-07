@@ -34,6 +34,7 @@ try {
 
         $tenant = db_one('SELECT id, currency FROM ' . tbl('tenants') . ' WHERE slug = :s', [':s' => $slug]);
         if (!$tenant) { jsonError('Restaurant not found.', 404); }
+        if (!planHasFeature((int)$tenant['id'], 'coupons')) { jsonSuccess('', ['valid' => false, 'message' => 'Coupons are not available at this restaurant.']); } // plan feature
 
         $res = couponEvaluate((int)$tenant['id'], $code, $subtotal, $tenant['currency'] ?: '₹');
         if (!$res['valid']) {

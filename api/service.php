@@ -28,6 +28,7 @@ try {
             $tenant = db_one('SELECT * FROM ' . tbl('tenants') . ' WHERE slug = :s', [':s' => $slug]);
         }
         if (!$tenant) { jsonError('Restaurant not found.', 404); }
+        if (!planHasFeature((int)$tenant['id'], 'call_waiter')) { jsonError('This restaurant does not take requests from the menu. Please call the staff.', 403); } // plan feature
         if ($tenant['status'] !== 'active') { jsonError('Service is unavailable right now.', 503); }
         $tid = (int)$tenant['id'];
         if ($table && (int)$table['tenant_id'] !== $tid) { $table = null; }

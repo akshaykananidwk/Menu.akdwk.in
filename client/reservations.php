@@ -6,6 +6,7 @@
 $pageTitle = 'Reservations';
 $activeNav = 'reservations_book';
 require __DIR__ . '/_header.php';
+if (!planHasFeature((int)currentTenantId(), 'reservations')) { echo clientUpgradeCard('reservations'); require __DIR__ . '/_footer.php'; exit; } // plan feature
 
 $canOrder = $tenant['ordering_mode'] !== 'view_only';
 ?>

@@ -8,7 +8,7 @@
  */
 require_once dirname(__DIR__) . '/config/config.php';
 requireStaff('reception');
-if (!planHasFeature((int)($_SESSION['staff_tenant_id'] ?? 0), 'waiter_ordering')) { staffFeatureLockedPage('waiter_ordering'); } // plan feature
+if (!planHasFeature((int)($_SESSION['staff_tenant_id'] ?? 0), 'reception')) { staffFeatureLockedPage('reception'); } // plan feature
 
 $tid    = (int)($_SESSION['staff_tenant_id'] ?? 0);
 $staffId = (int)($_SESSION['staff_id'] ?? 0);

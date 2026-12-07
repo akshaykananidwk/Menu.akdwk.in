@@ -155,6 +155,7 @@ $cfg = json_encode([
   'address'  => $tenant['address'],
   'mobile'   => $tenant['mobile'],
   'tid'      => (int)$tenant['id'],
+  'autoPrint'=> planHasFeature((int)$tenant['id'], 'auto_print'),
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 $kotJs = e(assetUrl('assets/js/kot-print.js'));
 ?>
@@ -162,7 +163,7 @@ $kotJs = e(assetUrl('assets/js/kot-print.js'));
 <script src="{$kotJs}"></script>
 <script>
 const CFG = {$cfg};
-AKKot.init({tenant: CFG.tid, name: CFG.name, autoEl: document.getElementById('autoPrint'),
+AKKot.init({tenant: CFG.tid, name: CFG.name, allowed: CFG.autoPrint, autoEl: document.getElementById('autoPrint'),
   widthEl: document.getElementById('kotWidth'), testEl: document.getElementById('kotTest')});
 const money = n => CFG.currency + Number(n||0).toFixed(2);
 const esc = s => (s==null?'':String(s)).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -11,6 +11,9 @@ $tid    = (int)currentTenantId();
 if (in_array($_GET['action'] ?? '', ['sales', 'peak_hours', 'top_items', 'export'], true) && !planHasFeature($tid, 'analytics')) {
     jsonError('Reports are not included in your plan. Please upgrade.', 403);
 }
+if (in_array($_GET['action'] ?? '', ['customers', 'customer_detail', 'export_customers'], true) && !planHasFeature($tid, 'customers')) {
+    jsonError('Customers (CRM) is not included in your plan. Please upgrade.', 403);
+}
 $action = $_GET['action'] ?? '';
 
 /** Normalise a date input to Y-m-d, defaulting when empty/invalid. */

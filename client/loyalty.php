@@ -6,6 +6,7 @@
 $pageTitle = 'Loyalty';
 $activeNav = 'loyalty';
 require __DIR__ . '/_header.php';
+if (!planHasFeature((int)currentTenantId(), 'loyalty')) { echo clientUpgradeCard('loyalty'); require __DIR__ . '/_footer.php'; exit; } // plan feature
 
 $canOrder = $tenant['ordering_mode'] !== 'view_only';
 $currency = $tenant['currency'] ?: '₹';

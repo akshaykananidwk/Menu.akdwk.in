@@ -231,8 +231,8 @@ footer.brand-foot b{color:var(--ink);font-weight:600;}
   </div>
   <?php if ($canOrder): ?>
   <div class="act-row">
-    <button type="button" class="act" onclick="serviceSheet()"><i class="bi bi-bell-fill"></i> <?= $lang==='gu'?'વેઈટર બોલાવો':'Call Waiter' ?></button>
-    <button type="button" class="act" onclick="bookTable()"><i class="bi bi-calendar-check"></i> <?= $lang==='gu'?'ટેબલ બુક કરો':'Book a Table' ?></button>
+    <?php if ($planFeat('call_waiter')): ?><button type="button" class="act" onclick="serviceSheet()"><i class="bi bi-bell-fill"></i> <?= $lang==='gu'?'વેઈટર બોલાવો':'Call Waiter' ?></button><?php endif; ?>
+    <?php if ($planFeat('reservations')): ?><button type="button" class="act" onclick="bookTable()"><i class="bi bi-calendar-check"></i> <?= $lang==='gu'?'ટેબલ બુક કરો':'Book a Table' ?></button><?php endif; ?>
   </div>
   <?php endif; ?>
   <?php if ($tenant['mobile'] || $tenant['whatsapp_no'] || $tenant['maps_url'] || $tenant['google_review_url']): ?>
@@ -480,6 +480,7 @@ function syncSections(){document.querySelectorAll('.cat-section').forEach(s=>{
 const CURRENCY='<?= e($currency) ?>';
 const TABLE_TOKEN='<?= e($tableToken ?? '') ?>';
 const SLUG='<?= e($tenant['slug']) ?>';
+const COUPONS_ON=<?= $planFeat('coupons') ? 'true' : 'false' ?>; // plan feature
 let cart=[];
 let couponCode='';      // applied promo code (re-validated on every cart open)
 let couponDiscount=0;   // server-computed discount amount
@@ -550,7 +551,7 @@ function openCart(){
   const subtotal=cartSubtotal();
   const form=`${rows}
     <div class="totrow"><span>Subtotal</span><span id="cartSub">${money(subtotal)}</span></div>
-    <div class="d-flex gap-2 mt-2">
+    <div class="d-flex gap-2 mt-2" style="${COUPONS_ON?'':'display:none!important'}">
       <input id="couponInput" class="fld mb-0 text-uppercase" placeholder="Have a coupon?" value="${couponCode}" style="flex:1">
       <button type="button" class="btn btn-outline-dark btn-sm px-3" onclick="applyCoupon(false)">Apply</button>
     </div>

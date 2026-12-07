@@ -23,12 +23,15 @@
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
   var KOT = {
-    key: 'x', name: '', queue: [], busy: false,
+    key: 'x', name: '', queue: [], busy: false, allowed: true,
 
     /** opts: {tenant, name, autoEl, widthEl, testEl} (elements optional). */
     init: function (opts) {
       this.key = String(opts.tenant || 'x');
       this.name = opts.name || '';
+      // Plan without "Auto-print KOT": hide the switch; the KOT button still prints by hand.
+      this.allowed = opts.allowed !== false;
+      if (!this.allowed && opts.autoEl) { var w = opts.autoEl.closest('.form-check'); if (w) w.style.display = 'none'; }
       var self = this;
       if (opts.autoEl) {
         opts.autoEl.checked = this.enabled();
@@ -49,7 +52,7 @@
         });
       }
     },
-    enabled: function () { return lsGet('ak_kot_auto_' + this.key, '0') === '1'; },
+    enabled: function () { return this.allowed && lsGet('ak_kot_auto_' + this.key, '0') === '1'; },
     width: function () { return lsGet('ak_kot_width_' + this.key, '80'); },
 
     printedSet: function () {

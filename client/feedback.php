@@ -5,6 +5,7 @@
 $pageTitle = 'Feedback';
 $activeNav = 'feedback';
 require __DIR__ . '/_header.php';
+if (!planHasFeature((int)currentTenantId(), 'feedback')) { echo clientUpgradeCard('feedback'); require __DIR__ . '/_footer.php'; exit; } // plan feature
 
 $tid = (int)currentTenantId();
 $rows = db_all('SELECT f.*, o.order_no FROM ' . tbl('feedback') . ' f

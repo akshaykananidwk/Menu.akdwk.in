@@ -285,18 +285,52 @@ function planHasFeature(int $tenantId, string $feature): bool {
     $plan = tenantPlan($tenantId);
     if (!$plan) return false;
     $features = json_decode($plan['features_json'] ?? '{}', true) ?: [];
+    if (!array_key_exists($feature, $features)) {
+        // Not saved on this plan yet (feature added later) → use its default,
+        // so new switches never take away something a restaurant already uses.
+        return (bool)(planFeatureRegistry()[$feature]['default'] ?? false);
+    }
     return !empty($features[$feature]);
+}
+
+/**
+ * Every plan feature the software has (Admin → Plans → Features), grouped.
+ * 'default' = value used when a plan was saved before the feature existed.
+ */
+function planFeatureRegistry(): array {
+    return [
+        // Ordering & operations
+        'direct_ordering' => ['label' => 'Direct Ordering (customer QR)',  'group' => 'Ordering',   'default' => false],
+        'waiter_ordering' => ['label' => 'Waiter Ordering',                'group' => 'Ordering',   'default' => false],
+        'reception'       => ['label' => 'Reception Screen',               'group' => 'Ordering',   'default' => true],
+        'kot_screen'      => ['label' => 'KOT / Kitchen Screen',           'group' => 'Ordering',   'default' => false],
+        'auto_print'      => ['label' => 'Auto-print KOT',                 'group' => 'Ordering',   'default' => true],
+        'call_waiter'     => ['label' => 'Call Waiter / Bill Request',     'group' => 'Ordering',   'default' => true],
+        'reservations'    => ['label' => 'Table Reservations',             'group' => 'Ordering',   'default' => true],
+        'payment_gateway' => ['label' => 'Online Payment (Razorpay)',      'group' => 'Ordering',   'default' => false],
+        // Customers & marketing
+        'coupons'         => ['label' => 'Discount Coupons',               'group' => 'Customers',  'default' => true],
+        'loyalty'         => ['label' => 'Loyalty Points',                 'group' => 'Customers',  'default' => true],
+        'customers'       => ['label' => 'Customers (CRM)',                'group' => 'Customers',  'default' => true],
+        'feedback'        => ['label' => 'Customer Feedback',              'group' => 'Customers',  'default' => true],
+        'whatsapp'        => ['label' => 'WhatsApp Notifications',         'group' => 'Customers',  'default' => false],
+        // Reports & AI
+        'analytics'       => ['label' => 'Reports & Analytics',            'group' => 'Reports & AI', 'default' => false],
+        'ai_advisor'      => ['label' => 'AI Business Advisor',            'group' => 'Reports & AI', 'default' => true],
+        'ai_chatbot'      => ['label' => 'AI Menu Chatbot',                'group' => 'Reports & AI', 'default' => true],
+        'ai_writer'       => ['label' => 'AI Description Writer',          'group' => 'Reports & AI', 'default' => true],
+        'ai_photo'        => ['label' => 'AI Auto Photos',                 'group' => 'Reports & AI', 'default' => false],
+        // Menu & branding
+        'multi_language'  => ['label' => 'Multi-Language Menu',            'group' => 'Menu & Branding', 'default' => false],
+        'tv_board'        => ['label' => 'TV Menu Board',                  'group' => 'Menu & Branding', 'default' => true],
+        'remove_branding' => ['label' => 'Remove Branding + Premium Designs', 'group' => 'Menu & Branding', 'default' => false],
+        'custom_domain'   => ['label' => 'Custom Domain (coming soon)',    'group' => 'Menu & Branding', 'default' => false],
+    ];
 }
 
 /** Human labels for plan features (Admin → Plans → Features). */
 function planFeatureLabels(): array {
-    return [
-        'direct_ordering' => 'Customer QR ordering', 'waiter_ordering' => 'Waiter / reception ordering',
-        'kot_screen' => 'Kitchen KOT screen', 'payment_gateway' => 'Online payments',
-        'analytics' => 'Reports & AI Advisor', 'whatsapp' => 'WhatsApp notifications',
-        'multi_language' => 'Multi-language menu', 'ai_photo' => 'AI auto photos',
-        'remove_branding' => 'Remove branding',
-    ];
+    return array_map(fn($f) => preg_replace('/\s*\(.*\)$/', '', $f['label']), planFeatureRegistry());
 }
 
 /** Upgrade card shown inside the client panel when the plan lacks a feature. */
@@ -885,7 +919,7 @@ function loyaltyConfig(int $tenantId): array {
     } catch (Throwable $e) { return $defaults; } // table not migrated yet → disabled
     if (!$row) { return $defaults; }
     return [
-        'enabled'        => (int)$row['enabled'] === 1,
+        'enabled'        => (int)$row['enabled'] === 1 && planHasFeature($tenantId, 'loyalty'),   // plan feature
         'earn_percent'   => (float)$row['earn_percent'],
         'min_redeem'     => max(1, (int)$row['min_redeem']),
         'max_redeem_pct' => min(100, max(0, (float)$row['max_redeem_pct'])),

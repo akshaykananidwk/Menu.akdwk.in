@@ -29,6 +29,7 @@ try {
         $tenant = db_one('SELECT * FROM ' . tbl('tenants') . ' WHERE slug = :s', [':s' => $slug]);
     }
     if (!$tenant) { jsonError('Restaurant not found.', 404); }
+    if (!planHasFeature((int)$tenant['id'], 'ai_chatbot')) { jsonError('The menu assistant is not available for this restaurant.', 403); } // plan feature
     $tid = (int)$tenant['id'];
 
     // ---- Global gate -------------------------------------------------------

@@ -5,6 +5,7 @@
 $pageTitle = 'Coupons';
 $activeNav = 'coupons';
 require __DIR__ . '/_header.php';
+if (!planHasFeature((int)currentTenantId(), 'coupons')) { echo clientUpgradeCard('coupons'); require __DIR__ . '/_footer.php'; exit; } // plan feature
 
 $tid      = (int)currentTenantId();
 $currency = $tenant['currency'] ?: '₹';

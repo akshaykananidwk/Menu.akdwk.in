@@ -22,18 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form'] ?? '') === 'trial_o
 $plans = db_all('SELECT * FROM ' . tbl('plans') . ' ORDER BY price ASC, id ASC');
 
 // Feature flag keys (order = display order in the modal).
-$featureKeys = [
-    'direct_ordering' => 'Direct Ordering',
-    'waiter_ordering' => 'Waiter Ordering',
-    'kot_screen'      => 'KOT Screen',
-    'payment_gateway' => 'Payment Gateway',
-    'analytics'       => 'Analytics',
-    'whatsapp'        => 'WhatsApp',
-    'multi_language'  => 'Multi-Language',
-    'remove_branding' => 'Remove Branding',
-    'custom_domain'   => 'Custom Domain',
-    'ai_photo'        => 'AI Photo',
-];
+$featureReg = planFeatureRegistry();   // every feature the software has (config/functions.php)
 
 $pageTitle = 'Plans';
 $activeNav = 'plans';
@@ -196,16 +185,24 @@ $trialPlanId = (int)getSetting('trial_plan_id', 0);
             </div>
             <div class="col-12">
               <label class="form-label fw-semibold">Features</label>
-              <div class="row g-2">
-                <?php foreach ($featureKeys as $fk => $label): ?>
-                  <div class="col-md-4 col-6">
-                    <div class="form-check">
-                      <input class="form-check-input feature-chk" type="checkbox" name="<?= e($fk) ?>" id="p_<?= e($fk) ?>" value="1">
-                      <label class="form-check-label small" for="p_<?= e($fk) ?>"><?= e($label) ?></label>
-                    </div>
-                  </div>
-                <?php endforeach; ?>
+              <div class="d-flex gap-2 mb-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.querySelectorAll('.feature-chk').forEach(c=>c.checked=true)">Select all</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.querySelectorAll('.feature-chk').forEach(c=>c.checked=false)">Clear all</button>
               </div>
+              <?php $groups = []; foreach ($featureReg as $fk => $f) { $groups[$f['group']][$fk] = $f; } ?>
+              <?php foreach ($groups as $gName => $items): ?>
+                <div class="small text-uppercase text-muted fw-semibold mt-2 mb-1" style="letter-spacing:.04em"><?= e($gName) ?></div>
+                <div class="row g-2">
+                  <?php foreach ($items as $fk => $f): ?>
+                    <div class="col-md-4 col-6">
+                      <div class="form-check">
+                        <input class="form-check-input feature-chk" type="checkbox" name="<?= e($fk) ?>" id="p_<?= e($fk) ?>" value="1" data-default="<?= $f['default'] ? '1' : '0' ?>">
+                        <label class="form-check-label small" for="p_<?= e($fk) ?>"><?= e($f['label']) ?></label>
+                      </div>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+              <?php endforeach; ?>
             </div>
           </div>
         </div>
@@ -230,7 +227,7 @@ $pageScript = '<script>
   function resetForm(){
     document.getElementById("planForm").reset();
     document.getElementById("p_id").value = "";
-    document.querySelectorAll(".feature-chk").forEach(function(c){ c.checked = false; });
+    document.querySelectorAll(".feature-chk").forEach(function(c){ c.checked = c.dataset.default === "1"; });
   }
 
   // ---- Add ----
@@ -259,7 +256,8 @@ $pageScript = '<script>
       document.getElementById("p_ai_credits").value = d.ai_credits || 0;
       document.getElementById("p_status").checked = (parseInt(d.status,10) === 1);
       var f = d.features || {};
-      document.querySelectorAll(".feature-chk").forEach(function(c){ c.checked = !!f[c.name]; });
+      // A feature never saved on this plan shows its default (same rule the software uses).
+      document.querySelectorAll(".feature-chk").forEach(function(c){ c.checked = (c.name in f) ? !!f[c.name] : c.dataset.default === "1"; });
       modal.show();
     });
   });

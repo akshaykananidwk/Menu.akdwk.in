@@ -68,7 +68,6 @@ $payable = function (float $g) use ($offer) {
 /** Human feature/limit lines for a plan card. */
 function planLines(array $p): array {
     $feat  = json_decode($p['features_json'] ?? '{}', true) ?: [];
-    $feat['ordering'] = !empty($feat['ordering']) || !empty($feat['direct_ordering']) || !empty($feat['waiter_ordering']);
     $lim   = fn($v) => ((int)$v >= 100000 || (int)$v <= 0) ? '∞' : (int)$v;
     $lines = [
         $lim($p['max_items']) . ' menu items',
@@ -77,17 +76,11 @@ function planLines(array $p): array {
         $lim($p['max_waiters']) . ' staff logins',
         $lim($p['ai_credits']) . ' AI menu scans',
     ];
-    $flags = [
-        'ordering'        => 'Online ordering',
-        'whatsapp'        => 'WhatsApp notifications',
-        'remove_branding' => 'Remove branding',
-        'kot_screen'      => 'Kitchen KOT screen',
-        'payment_gateway' => 'Online payments',
-        'analytics'       => 'Advanced reports',
-        'custom_domain'   => 'Custom domain',
-    ];
-    foreach ($flags as $k => $label) {
-        if (!empty($feat[$k])) $lines[] = $label;
+    // Every feature this plan includes (same rule as the software: unsaved new features use their default).
+    foreach (planFeatureRegistry() as $k => $f) {
+        if ($k === 'custom_domain') continue;                       // not available yet
+        $on = array_key_exists($k, $feat) ? !empty($feat[$k]) : $f['default'];
+        if ($on) $lines[] = preg_replace('/\s*\(.*\)$/', '', $f['label']);
     }
     return $lines;
 }

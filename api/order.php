@@ -155,6 +155,7 @@ try {
             $discount    = 0.0;
             $appliedCode = null;
             $usedCoupon  = null;
+            if ($couponCode !== '' && !planHasFeature($tid, 'coupons')) { $couponCode = ''; } // plan feature
             if ($couponCode !== '') {
                 $cRes = couponEvaluate($tid, $couponCode, $subtotal, $tenant['currency'] ?: '₹');
                 if ($cRes['valid']) {
@@ -277,6 +278,7 @@ try {
             $tenant = db_one('SELECT * FROM ' . tbl('tenants') . ' WHERE slug = :s', [':s' => $slug]);
             if (!$tenant) { jsonError('Restaurant not found.', 404); }
             $tid = (int)$tenant['id'];
+            if (!planHasFeature($tid, 'feedback')) { jsonSuccess('Thank you!'); } // plan feature: not stored
 
             // Verify the order belongs to this tenant before storing feedback.
             $order = db_one('SELECT * FROM ' . tbl('orders') . ' WHERE id = :i AND tenant_id = :t',

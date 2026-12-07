@@ -140,6 +140,7 @@ try {
         // ---------------------------------------------------------------------
         case 'describe': {
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') { jsonError('POST required.', 405); }
+            if (!planHasFeature((int)$tid, 'ai_writer')) { jsonError('AI Description Writer is not included in your plan. Please upgrade.', 403); } // plan feature
             if (!trim((string)getSetting('gemini_api_key', ''))) {
                 jsonError('AI is not configured yet. Please contact support.', 503);
             }
@@ -190,7 +191,7 @@ try {
         // ---------------------------------------------------------------------
         case 'insights': {
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') { jsonError('POST required.', 405); }
-            if (!planHasFeature((int)$tid, 'analytics')) { jsonError('AI Advisor is not included in your plan. Please upgrade.', 403); } // plan feature
+            if (!planHasFeature((int)$tid, 'ai_advisor')) { jsonError('AI Advisor is not included in your plan. Please upgrade.', 403); } // plan feature
             if (!trim((string)getSetting('gemini_api_key', ''))) {
                 jsonError('AI is not configured yet. Please contact support.', 503);
             }

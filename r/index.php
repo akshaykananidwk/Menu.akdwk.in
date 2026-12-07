@@ -61,7 +61,9 @@ $tableNo      = $tableRow['table_no'] ?? null;
 $currency     = $tenant['currency'] ?: getSetting('currency', '₹');
 $showBranding = !planHasFeature((int)$tenant['id'], 'remove_branding');
 $chatbotOn    = getSetting('ai_chatbot_enabled', '0') === '1'
-             && trim((string)getSetting('gemini_api_key', '')) !== '';
+             && trim((string)getSetting('gemini_api_key', '')) !== ''
+             && planHasFeature((int)$tenant['id'], 'ai_chatbot');                  // plan feature
+$planFeat     = fn(string $k) => planHasFeature((int)$tenant['id'], $k);           // templates: $planFeat('coupons') …
 $folder       = tenantTemplateFolder($tenant);
 $tplFile      = TEMPLATE_PATH . '/' . $folder . '/index.php';
 if (!file_exists($tplFile)) { $tplFile = TEMPLATE_PATH . '/modern/index.php'; }

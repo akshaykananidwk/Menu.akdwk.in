@@ -8,6 +8,7 @@
 $pageTitle = 'Customers';
 $activeNav = 'customers';
 require __DIR__ . '/_header.php';
+if (!planHasFeature((int)currentTenantId(), 'customers')) { echo clientUpgradeCard('customers'); require __DIR__ . '/_footer.php'; exit; } // plan feature
 
 $canOrder = $tenant['ordering_mode'] !== 'view_only';
 $currency = $tenant['currency'] ?: '₹';

@@ -1,8 +1,9 @@
 {
-    "version": "1.15.0",
+    "version": "1.16.0",
     "released_on": "2026-12-07",
     "min_php": "8.0",
     "changelog": [
+        "Admin → Plans → Features now lists every feature of the software (22, grouped: Ordering, Customers, Reports & AI, Menu & Branding) with Select all / Clear all: adds Reception screen, Auto-print KOT, Call Waiter, Table Reservations, Discount Coupons, Loyalty, Customers CRM, Feedback, AI Business Advisor, AI Chatbot, AI Description Writer and TV Menu Board — each one really switches the feature on/off. New features stay ON for existing plans until you untick them, so nothing stops working after the update",
         "Plan features are now really enforced (before, only 'Remove branding' was): Direct Ordering → guest QR ordering, Waiter Ordering → waiter/reception screens and staff orders, KOT Screen → kitchen screen, Payment Gateway → diner online payment, Analytics → Reports & AI Advisor, WhatsApp → the restaurant's own order/bill/summary/booking messages (OTP and plan/payment notices always go), Multi-Language → language switch on the menu, AI Photo → auto-add photos. Locked features show a clear 'not in your plan — upgrade' screen",
         "Pricing cards show Online ordering from the plan's real Direct/Waiter Ordering settings",
         "SEO / click-through fixes: restaurant menus sitemap was always EMPTY (SQL error) — now lists every active menu that has dishes, so Google can find and rank each restaurant's menu; all 5 menu templates now share one full SEO head (keyword title 'Restaurant, City — Menu with Prices', description with dish count + real price range, canonical, robots honouring 'Allow Google indexing', Restaurant + Menu + Breadcrumb schema); home, city, state and cuisine titles/descriptions rewritten to be shorter than Google's cut-off with the free trial, starting price and a call to action up front",
