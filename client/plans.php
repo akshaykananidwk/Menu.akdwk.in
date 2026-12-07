@@ -68,6 +68,7 @@ $payable = function (float $g) use ($offer) {
 /** Human feature/limit lines for a plan card. */
 function planLines(array $p): array {
     $feat  = json_decode($p['features_json'] ?? '{}', true) ?: [];
+    $feat['ordering'] = !empty($feat['ordering']) || !empty($feat['direct_ordering']) || !empty($feat['waiter_ordering']);
     $lim   = fn($v) => ((int)$v >= 100000 || (int)$v <= 0) ? '∞' : (int)$v;
     $lines = [
         $lim($p['max_items']) . ' menu items',
@@ -80,8 +81,9 @@ function planLines(array $p): array {
         'ordering'        => 'Online ordering',
         'whatsapp'        => 'WhatsApp notifications',
         'remove_branding' => 'Remove branding',
+        'kot_screen'      => 'Kitchen KOT screen',
+        'payment_gateway' => 'Online payments',
         'analytics'       => 'Advanced reports',
-        'coupons'         => 'Discounts & coupons',
         'custom_domain'   => 'Custom domain',
     ];
     foreach ($flags as $k => $label) {

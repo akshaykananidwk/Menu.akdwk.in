@@ -387,6 +387,8 @@ footer a{color:#cbd5e1}
     $n = count($plans); $mid = (int)floor($n / 2);
     foreach ($plans as $i => $p):
       $feat = json_decode($p['features_json'] ?? '{}', true) ?: [];
+      // Plans store direct_ordering / waiter_ordering (Admin → Plans); either one = online ordering.
+      $feat['ordering'] = !empty($feat['ordering']) || !empty($feat['direct_ordering']) || !empty($feat['waiter_ordering']);
       $lim = fn($v) => ((int)$v >= 100000 || (int)$v <= 0) ? 'Unlimited' : (int)$v;
     ?>
       <div class="col-md-6 col-lg-4 reveal">
