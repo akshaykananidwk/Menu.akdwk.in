@@ -69,6 +69,10 @@ $menuUrl = publicMenuUrl($tenant['slug']);
 $pageTitle = 'WhatsApp';
 $activeNav = 'whatsapp';
 require __DIR__ . '/_header.php';
+if (!planHasFeature((int)currentTenantId(), 'whatsapp')): ?>
+<div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2"><span><i class="bi bi-lock-fill"></i> WhatsApp notifications (orders, bills, daily summary) are not included in your plan, so they are not being sent.</span>
+<a href="<?= e(BASE_URL) ?>/client/plans.php" class="btn btn-sm btn-warning">Upgrade</a></div>
+<?php endif; // plan feature
 ?>
 <?php if ($saved): ?>
   <div class="alert alert-success alert-dismissible fade show">

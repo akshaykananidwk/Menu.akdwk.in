@@ -7,6 +7,7 @@
 $pageTitle = 'AI Advisor';
 $activeNav = 'insights';
 require __DIR__ . '/_header.php';
+if (!planHasFeature((int)currentTenantId(), 'analytics')) { echo clientUpgradeCard('analytics'); require __DIR__ . '/_footer.php'; exit; } // plan feature
 
 $canOrder = $tenant['ordering_mode'] !== 'view_only';
 ?>

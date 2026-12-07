@@ -30,3 +30,5 @@ $__bc = [['Home', absUrl('')]];
 if (!empty($tenant['city'])) { $__bc[] = [$tenant['city'], absUrl('digital-menu/' . strtolower(str_replace(' ', '-', $tenant['city'])))]; }
 $__bc[] = [$tenant['restaurant_name'] . ' Menu', $menuUrl];
 echo jsonldBlock(jsonldBreadcrumb($__bc)) . "\n";
+// Plan without Multi-language: hide the language switch (each template has exactly one dropdown, the language one).
+if (isset($multiLang) && !$multiLang) { echo "<style>.dropdown{display:none!important}</style>\n"; }

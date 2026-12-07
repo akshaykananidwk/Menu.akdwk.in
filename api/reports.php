@@ -7,6 +7,10 @@ require_once dirname(__DIR__) . '/config/config.php';
 requireClient();
 
 $tid    = (int)currentTenantId();
+// Plan feature: sales reports need Analytics (the Customers page actions stay available).
+if (in_array($_GET['action'] ?? '', ['sales', 'peak_hours', 'top_items', 'export'], true) && !planHasFeature($tid, 'analytics')) {
+    jsonError('Reports are not included in your plan. Please upgrade.', 403);
+}
 $action = $_GET['action'] ?? '';
 
 /** Normalise a date input to Y-m-d, defaulting when empty/invalid. */

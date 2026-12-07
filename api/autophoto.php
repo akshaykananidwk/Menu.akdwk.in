@@ -24,6 +24,7 @@ try {
         // FILL — set image on this tenant's items where it is NULL or empty.
         // -----------------------------------------------------------------
         case 'fill': {
+            if (!planHasFeature((int)currentTenantId(), 'ai_photo')) { jsonError('AI auto photos are not included in your plan. Please upgrade.', 403); } // plan feature
             // Join category name so the matcher can use it as a fallback.
             $rows = db_all(
                 'SELECT i.id, i.name, c.name AS cat_name

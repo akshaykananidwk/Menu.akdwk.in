@@ -288,6 +288,40 @@ function planHasFeature(int $tenantId, string $feature): bool {
     return !empty($features[$feature]);
 }
 
+/** Human labels for plan features (Admin → Plans → Features). */
+function planFeatureLabels(): array {
+    return [
+        'direct_ordering' => 'Customer QR ordering', 'waiter_ordering' => 'Waiter / reception ordering',
+        'kot_screen' => 'Kitchen KOT screen', 'payment_gateway' => 'Online payments',
+        'analytics' => 'Reports & AI Advisor', 'whatsapp' => 'WhatsApp notifications',
+        'multi_language' => 'Multi-language menu', 'ai_photo' => 'AI auto photos',
+        'remove_branding' => 'Remove branding',
+    ];
+}
+
+/** Upgrade card shown inside the client panel when the plan lacks a feature. */
+function clientUpgradeCard(string $feature): string {
+    $label = planFeatureLabels()[$feature] ?? $feature;
+    return '<div class="card border-0 shadow-sm"><div class="card-body text-center py-5">'
+         . '<i class="bi bi-lock-fill text-warning" style="font-size:2.5rem"></i>'
+         . '<h5 class="mt-2">' . e($label) . ' is not included in your plan</h5>'
+         . '<p class="text-muted mb-3">Upgrade your plan to use this feature. It turns on instantly after payment.</p>'
+         . '<a href="' . e(BASE_URL) . '/client/plans.php" class="btn btn-primary"><i class="bi bi-gem"></i> View plans &amp; upgrade</a>'
+         . '</div></div>';
+}
+
+/** Full-page notice for staff screens (waiter / kitchen / reception) when the plan lacks a feature. */
+function staffFeatureLockedPage(string $feature): void {
+    $label = planFeatureLabels()[$feature] ?? $feature;
+    http_response_code(403);
+    echo '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not in plan</title></head>'
+       . '<body style="font-family:system-ui;background:#161b22;color:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:20px">'
+       . '<div><div style="font-size:3rem">🔒</div><h2>' . e($label) . ' is not in this restaurant\'s plan</h2>'
+       . '<p style="opacity:.8">Please ask the owner to upgrade the plan from the panel (Plans &amp; Billing).</p>'
+       . '<p><a href="' . e(BASE_URL) . '/app/" style="color:#f1a208">← Back</a></p></div></body></html>';
+    exit;
+}
+
 /**
  * Check whether a tenant may add one more of a resource.
  * @param string $type items|categories|tables|waiters|ai
@@ -878,7 +912,8 @@ function tenantPaymentConfig(int $tenantId): array {
     $keyId  = trim((string)($row['razorpay_key_id'] ?? ''));
     $secret = trim((string)($row['razorpay_key_secret'] ?? ''));
     return [
-        'razorpay_enabled' => (int)$row['razorpay_enabled'] === 1 && $keyId !== '' && $secret !== '',
+        'razorpay_enabled' => (int)$row['razorpay_enabled'] === 1 && $keyId !== '' && $secret !== ''
+                              && planHasFeature($tenantId, 'payment_gateway'),   // plan feature
         'key_id'           => $keyId,
         'key_secret'       => $secret,
     ];
@@ -1089,6 +1124,13 @@ function sendWhatsApp(string $number, string $message, ?string $mediaUrl = null,
     // Global kill switch — when WhatsApp is turned off in the admin panel, nothing
     // is queued or sent (orders, notifications, everything). No "pending" pile-up.
     if (getWaSetting('enabled', '1') !== '1') {
+        return 0;
+    }
+    // Restaurant's own business messages (orders, bills, daily summary, bookings,
+    // menu links) need the plan's WhatsApp feature. Platform messages to the
+    // owner (OTP, welcome, plan & payment notices, support) always go.
+    if ($tenantId && in_array($triggerKey, ['new_order', 'order_ready', 'order_completed', 'daily_summary', 'reservation', 'menu_link', 'standee'], true)
+        && !planHasFeature((int)$tenantId, 'whatsapp')) {
         return 0;
     }
     $formatted = formatWaNumber($number);

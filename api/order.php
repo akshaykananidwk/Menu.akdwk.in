@@ -68,6 +68,15 @@ try {
 
             $tid = (int)$tenant['id'];
 
+            // --- Plan features: staff orders need waiter_ordering, guest orders direct_ordering. ---
+            $byStaff = isStaff() && (int)currentTenantId() === $tid;
+            if ($byStaff && !planHasFeature($tid, 'waiter_ordering')) {
+                jsonError('Waiter ordering is not included in this restaurant\'s plan.', 403);
+            }
+            if (!$byStaff && !isClient() && !planHasFeature($tid, 'direct_ordering')) {
+                jsonError('Online ordering is not available for this restaurant right now. Please order at the counter.', 403);
+            }
+
             // --- Validate staff (optional; waiter of this tenant only). ---
             $validStaffId = null;
             if ($staffId > 0) {

@@ -6,6 +6,7 @@
  */
 require_once dirname(__DIR__) . '/config/config.php';
 requireStaff('kitchen');
+if (!planHasFeature((int)($_SESSION['staff_tenant_id'] ?? 0), 'kot_screen')) { staffFeatureLockedPage('kot_screen'); } // plan feature
 
 $tid    = (int)($_SESSION['staff_tenant_id'] ?? 0);
 $tenant = db_one('SELECT restaurant_name FROM ' . tbl('tenants') . ' WHERE id = :i', [':i' => $tid]);

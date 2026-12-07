@@ -6,6 +6,7 @@
 $pageTitle = 'Online Payment';
 $activeNav = 'payments';
 require __DIR__ . '/_header.php';
+if (!planHasFeature((int)currentTenantId(), 'payment_gateway')) { echo clientUpgradeCard('payment_gateway'); require __DIR__ . '/_footer.php'; exit; } // plan feature
 
 $canOrder = $tenant['ordering_mode'] !== 'view_only';
 $cfg = tenantPaymentConfig((int)$tenant['id']);

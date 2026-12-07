@@ -41,6 +41,9 @@ if (isset($_GET['lang']) && in_array($_GET['lang'], ['en', 'gu'])) {
     redirect($back . ($token ? '?table=' . urlencode($token) : ''));
 }
 $lang = $_SESSION['public_lang'] ?? ($tenant['language'] ?: 'en');
+// Plan feature: without Multi-language the menu stays in the restaurant's own language.
+$multiLang = planHasFeature((int)$tenant['id'], 'multi_language');
+if (!$multiLang) { $lang = $tenant['language'] ?: 'en'; }
 $_SESSION['lang'] = $lang;
 
 // ---- Record the menu open for scan analytics (once per device/day) ----------
@@ -51,6 +54,8 @@ $menuData     = getTenantMenu((int)$tenant['id'], true);
 $menu         = $menuData;                       // templates read $menu['tenant'], $menu['categories']
 $categories   = $menuData['categories'];
 $orderingMode = $tenant['ordering_mode'];
+// Plan feature: guest (QR) ordering only when the plan includes Direct Ordering.
+if ($orderingMode === 'direct' && !planHasFeature((int)$tenant['id'], 'direct_ordering')) { $orderingMode = 'view_only'; }
 $tableToken   = $token ?: null;
 $tableNo      = $tableRow['table_no'] ?? null;
 $currency     = $tenant['currency'] ?: getSetting('currency', '₹');
