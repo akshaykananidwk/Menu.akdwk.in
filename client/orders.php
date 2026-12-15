@@ -54,7 +54,7 @@ $currency = $tenant['currency'] ?: '₹';
   </div>
   <div class="kanban-col flex-shrink-0" style="width:340px" data-col="completed">
     <div class="d-flex justify-content-between align-items-center mb-2">
-      <h6 class="mb-0"><span class="badge bg-success">Completed</span></h6>
+      <h6 class="mb-0"><span class="badge bg-success">Completed today</span></h6>
       <span class="badge bg-light text-dark" id="count-completed">0</span>
     </div>
     <div class="kanban-cards d-flex flex-column gap-2" id="col-completed"></div>
@@ -62,7 +62,7 @@ $currency = $tenant['currency'] ?: '₹';
   <div class="kanban-col flex-shrink-0" style="width:300px" data-col="cancelled">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <button class="btn btn-sm btn-link text-decoration-none p-0" type="button" data-bs-toggle="collapse" data-bs-target="#col-cancelled-wrap">
-        <span class="badge bg-secondary">Cancelled</span> <i class="bi bi-chevron-down small"></i>
+        <span class="badge bg-secondary">Cancelled today</span> <i class="bi bi-chevron-down small"></i>
       </button>
       <span class="badge bg-light text-dark" id="count-cancelled">0</span>
     </div>
@@ -75,7 +75,8 @@ $currency = $tenant['currency'] ?: '₹';
 <hr class="my-4">
 
 <!-- History -->
-<h5 class="mb-3"><i class="bi bi-clock-history"></i> Order History</h5>
+<h5 class="mb-1"><i class="bi bi-clock-history"></i> Order History</h5>
+<p class="text-muted small mb-3">Shows the last 30 days. Pick From / To dates and press Apply to see older orders.</p>
 <div class="card mb-3"><div class="card-body">
   <div class="row g-2 align-items-end">
     <div class="col-6 col-md-2"><label class="form-label small">From</label><input type="date" id="hFrom" class="form-control form-control-sm"></div>
@@ -167,7 +168,9 @@ AKKot.init({tenant: CFG.tid, name: CFG.name, allowed: CFG.autoPrint, autoEl: doc
   widthEl: document.getElementById('kotWidth'), testEl: document.getElementById('kotTest')});
 const money = n => CFG.currency + Number(n||0).toFixed(2);
 const esc = s => (s==null?'':String(s)).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let lastMaxId = 0, firstLoad = true, allOrders = [], dt = null;
+let lastMaxId = 0, firstLoad = true, allOrders = [], histOrders = [], dt = null;
+// An order can be on the live board or only in the history table.
+function findOrder(id){ return allOrders.find(x=>+x.id===+id) || histOrders.find(x=>+x.id===+id); }
 
 // Simplified POS columns: anything not completed/cancelled is "active".
 function colOf(s){ if(s==='completed') return 'completed'; if(s==='cancelled') return 'cancelled'; return 'active'; }
@@ -177,6 +180,8 @@ const PAYLABEL = {cash:'Cash', upi:'UPI', card:'Card', bank:'Bank Transfer', onl
 function payLabel(m){ return PAYLABEL[m] || (m?m.charAt(0).toUpperCase()+m.slice(1):'-'); }
 function isPaid(o){ return o.payment_status==='paid'; }
 
+const TYPELABEL = {dinein:'Dine-in', takeaway:'Takeaway', delivery:'Delivery'};
+function typeLabel(t){ return TYPELABEL[t] || esc(t||''); }
 function itemsSummary(o){ return (o.items||[]).map(i => i.qty+'× '+esc(i.item_name)).join(', '); }
 
 function payBadge(o){
@@ -202,9 +207,9 @@ function cardHtml(o){
     <div class="card-body p-2">
       <div class="d-flex justify-content-between">
         <strong>#\${esc(o.order_no)}</strong>
-        <small class="text-muted">\${timeAgo(o.created_at)}</small>
+        <small class="\${active && minsSince(o.created_at)>=30 ? 'text-danger fw-semibold' : 'text-muted'}">\${active ? timeAgo(o.created_at) : clockTime(o.updated_at||o.created_at)}</small>
       </div>
-      <div class="small text-muted">\${o.table_no?('Table '+esc(o.table_no)):esc(o.order_type)}</div>
+      <div class="small text-muted">\${o.table_no?('Table '+esc(o.table_no)):typeLabel(o.order_type)}</div>
       <div class="small text-truncate">\${itemsSummary(o)}</div>
       <div class="d-flex justify-content-between align-items-center mt-1">
         <span class="fw-semibold">\${money(o.total)}</span>\${payBadge(o)}
@@ -213,12 +218,19 @@ function cardHtml(o){
     </div></div>`;
 }
 
+function minsSince(ts){ const d = new Date((ts||'').replace(' ','T')); return Math.floor((Date.now()-d.getTime())/60000); }
+// Waiting time of an OPEN order.
 function timeAgo(ts){
-  const d = new Date((ts||'').replace(' ','T'));
-  const m = Math.floor((Date.now()-d.getTime())/60000);
+  const m = minsSince(ts);
   if(isNaN(m)) return '';
   if(m<1) return 'just now'; if(m<60) return m+'m ago';
-  return Math.floor(m/60)+'h '+(m%60)+'m';
+  if(m<1440) return Math.floor(m/60)+'h '+(m%60)+'m';
+  return Math.floor(m/1440)+'d '+Math.floor((m%1440)/60)+'h';
+}
+// Clock time a FINISHED order was closed (a running timer makes no sense there).
+function clockTime(ts){
+  const d = new Date((ts||'').replace(' ','T'));
+  return isNaN(d) ? '' : d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
 }
 
 function render(orders){
@@ -229,11 +241,11 @@ function render(orders){
     document.getElementById('col-'+k).innerHTML = cols[k].map(cardHtml).join('') || '<div class="text-muted small text-center py-3">—</div>';
     document.getElementById('count-'+k).textContent = cols[k].length;
   });
-  renderHistory();
 }
 
 function poll(){
-  AK.get(CFG.base+'/api/order.php?action=list').then(res => {
+  // Live board only: open orders + orders finished today (history loads separately).
+  AK.get(CFG.base+'/api/order.php?action=list&scope=board').then(res => {
     if(!res || res.status!=='success') return;
     const orders = res.data.orders||[];
     const maxId = orders.reduce((m,o)=>Math.max(m,+o.id),0);
@@ -310,7 +322,7 @@ if(window.speechSynthesis){ speechSynthesis.onvoiceschanged = ()=>{}; }
 // ---- Detail modal ----
 let omModal;
 function openOrder(id){
-  const o = allOrders.find(x=>+x.id===+id); if(!o) return;
+  const o = findOrder(id); if(!o) return;
   document.getElementById('omTitle').textContent = 'Order #'+o.order_no;
   let rows = (o.items||[]).map(i=>{
     let ad=''; try{ (JSON.parse(i.addons_json)||[]).forEach(a=>ad+=' + '+esc(a.name)); }catch(e){}
@@ -320,7 +332,7 @@ function openOrder(id){
   document.getElementById('omBody').innerHTML = `
     <div class="small mb-2">
       <div><b>Customer:</b> \${esc(o.customer_name)||'-'} \${o.customer_mobile?('· '+esc(o.customer_mobile)):''}</div>
-      <div><b>Type:</b> \${esc(o.order_type)} \${o.table_no?('· Table '+esc(o.table_no)):''} \${o.staff_name?('· by '+esc(o.staff_name)):''}</div>
+      <div><b>Type:</b> \${typeLabel(o.order_type)} \${o.table_no?('· Table '+esc(o.table_no)):''} \${o.staff_name?('· by '+esc(o.staff_name)):''}</div>
       <div><b>Status:</b> <span class="badge bg-secondary">\${esc(o.status)}</span></div>
       <div><b>Payment:</b> \${isPaid(o)?('<span class="text-success">Paid · '+payLabel(o.payment_mode)+'</span>'):'<span class="text-danger">Unpaid</span>'}</div>
     </div>
@@ -352,7 +364,7 @@ function openOrder(id){
 // Advance/cancel via the legacy status action (kept for KOT compatibility).
 function advance(id,status){
   const go = () => AK.post(CFG.base+'/api/order.php?action=status', {order_id:id, status:status}).then(res=>{
-    AK.handle(res, ()=>{ if(omModal) omModal.hide(); poll(); });
+    AK.handle(res, ()=>{ if(omModal) omModal.hide(); poll(); loadHistory(); });
   });
   if(status==='cancelled'){ AK.confirm('Cancel this order?').then(ok=>{ if(ok) go(); }); }
   else go();
@@ -361,7 +373,7 @@ function advance(id,status){
 // ---- Payment collection modal ----
 let payModal, pmMode = null;
 function openPay(id){
-  const o = allOrders.find(x=>+x.id===+id); if(!o) return;
+  const o = findOrder(id); if(!o) return;
   if(omModal) omModal.hide();
   pmMode = null;
   document.getElementById('pmOrderId').value = o.id;
@@ -400,7 +412,7 @@ document.getElementById('pmConfirm').addEventListener('click', function(){
   this.disabled = true;
   AK.post(CFG.base+'/api/order.php?action=collect', data).then(res=>{
     this.disabled = false;
-    AK.handle(res, ()=>{ payModal.hide(); poll(); });
+    AK.handle(res, ()=>{ payModal.hide(); poll(); loadHistory(); });
   });
 });
 
@@ -416,18 +428,18 @@ function printWindow(html){
   w.document.close();
 }
 function printKOT(id){
-  const o = allOrders.find(x=>+x.id===+id); if(!o) return;
+  const o = findOrder(id); if(!o) return;
   AKKot.print(o); // same thermal layout + silent print as the auto-print
 }
 function printBill(id){
-  const o = allOrders.find(x=>+x.id===+id); if(!o) return;
+  const o = findOrder(id); if(!o) return;
   let rows = (o.items||[]).map(i=>`<tr><td>\${esc(i.item_name)}\${i.variant_label?' ('+esc(i.variant_label)+')':''}</td>`+
     `<td class="c">\${i.qty}</td><td class="r">\${money(i.total)}</td></tr>`).join('');
   printWindow(`<h3>\${esc(CFG.name)}</h3>\${CFG.address?('<div class="c">'+esc(CFG.address)+'</div>'):''}
     \${CFG.mobile?('<div class="c">Ph: '+esc(CFG.mobile)+'</div>'):''}
     \${CFG.gstNo?('<div class="c">GSTIN: '+esc(CFG.gstNo)+'</div>'):''}
     <div class="line"></div><div class="c">Bill · #\${esc(o.order_no)} · \${new Date().toLocaleString()}</div>
-    <div>\${o.table_no?('Table '+esc(o.table_no)):esc(o.order_type)} · \${esc(o.customer_name)||''}</div>
+    <div>\${o.table_no?('Table '+esc(o.table_no)):typeLabel(o.order_type)} · \${esc(o.customer_name)||''}</div>
     <div class="line"></div>
     <table><tr><td><b>Item</b></td><td class="c"><b>Qty</b></td><td class="r"><b>Amt</b></td></tr>\${rows}</table>
     <div class="line"></div>
@@ -444,19 +456,25 @@ function printBill(id){
 }
 
 // ---- History DataTable ----
-function renderHistory(){
+// Fetch the history for the chosen dates (default: last 30 days), then draw it.
+function loadHistory(){
   const f = document.getElementById('hFrom').value, t = document.getElementById('hTo').value;
+  AK.get(CFG.base+'/api/order.php?action=list&scope=history'+(f?('&from='+f):'')+(t?('&to='+t):'')).then(res=>{
+    if(!res || res.status!=='success') return;
+    histOrders = res.data.orders||[];
+    renderHistory();
+  });
+}
+function renderHistory(){
   const st = document.getElementById('hStatus').value, tbl = document.getElementById('hTable').value.trim().toLowerCase();
-  const rows = allOrders.filter(o=>{
-    const d = (o.created_at||'').slice(0,10);
-    if(f && d<f) return false; if(t && d>t) return false;
+  const rows = histOrders.filter(o=>{
     if(st && o.status!==st) return false;
     if(tbl && !String(o.table_no||'').toLowerCase().includes(tbl)) return false;
     return true;
   });
   const data = rows.map(o=>[
     esc(o.order_no),
-    o.table_no?('Table '+esc(o.table_no)):esc(o.order_type),
+    o.table_no?('Table '+esc(o.table_no)):typeLabel(o.order_type),
     esc(itemsSummary(o)),
     money(o.total),
     '<span class="badge bg-secondary">'+esc(o.status)+'</span> '+payBadge(o),
@@ -468,10 +486,10 @@ function renderHistory(){
            columnDefs:[{targets:[6],orderable:false}]}); }
 }
 
-document.getElementById('hApply').addEventListener('click', renderHistory);
+document.getElementById('hApply').addEventListener('click', loadHistory);
 document.getElementById('hReset').addEventListener('click', ()=>{
   ['hFrom','hTo','hTable'].forEach(id=>document.getElementById(id).value='');
-  document.getElementById('hStatus').value=''; renderHistory();
+  document.getElementById('hStatus').value=''; loadHistory();
 });
 document.getElementById('notifyBtn').addEventListener('click', ()=>{
   unlockAudio();
@@ -503,8 +521,9 @@ function pollSvc(){
 }
 window.svcDone=function(id){ AK.post(CFG.base+'/api/service.php?action=done',{id:id}).then(()=>pollSvc()); };
 
-poll(); pollSvc();
+poll(); pollSvc(); loadHistory();
 setInterval(poll, 5000);
+setInterval(loadHistory, 120000);   // keep history fresh without loading it every 5 seconds
 setInterval(pollSvc, 5000);
 </script>
 HTML;

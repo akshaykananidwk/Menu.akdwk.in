@@ -306,8 +306,10 @@ try {
 
             // Optional status filter; supports comma list (e.g. new,accepted,preparing).
             $statusFilter = trim((string)($_GET['status'] ?? ''));
+            $scope  = (string)($_GET['scope'] ?? '');
             $params = [':t' => $tid];
             $where  = 'o.tenant_id = :t';
+            $limit  = 300;
             if ($statusFilter !== '') {
                 $allowed = ['new', 'accepted', 'preparing', 'ready', 'served', 'completed', 'cancelled'];
                 $wanted  = array_values(array_intersect(array_map('trim', explode(',', $statusFilter)), $allowed));
@@ -318,17 +320,41 @@ try {
                 }
             }
 
+            if ($scope === 'board') {
+                // Live board: every open order (whatever its age) + orders finished
+                // in the current business day (from 4 AM, so late-night service stays together).
+                $cut = date('H') >= 4 ? date('Y-m-d 04:00:00') : date('Y-m-d 04:00:00', strtotime('-1 day'));
+                $where .= " AND (o.status NOT IN ('completed','cancelled') OR COALESCE(o.updated_at, o.created_at) >= :cut)";
+                $params[':cut'] = $cut;
+                $limit = 500;
+            } elseif ($scope === 'history') {
+                // History table: a date range (default last 30 days), newest first.
+                $isDate = fn($d) => (bool)preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$d);
+                $from = $isDate($_GET['from'] ?? '') ? $_GET['from'] : date('Y-m-d', strtotime('-30 days'));
+                $to   = $isDate($_GET['to'] ?? '')   ? $_GET['to']   : date('Y-m-d');
+                $where .= ' AND o.created_at >= :f AND o.created_at < DATE_ADD(:to, INTERVAL 1 DAY)';
+                $params[':f'] = $from . ' 00:00:00'; $params[':to'] = $to;
+                $limit = 2000;
+            }
+
             $orders = db_all('SELECT o.*, t.table_no, s.name AS staff_name
                               FROM ' . tbl('orders') . ' o
                               LEFT JOIN ' . tbl('tables') . ' t ON t.id = o.table_id
                               LEFT JOIN ' . tbl('staff') . ' s ON s.id = o.staff_id
                               WHERE ' . $where . '
-                              ORDER BY o.id DESC LIMIT 300', $params);
+                              ORDER BY o.id DESC LIMIT ' . (int)$limit, $params);
 
-            foreach ($orders as &$o) {
-                $o['items'] = db_all('SELECT item_name, variant_label, addons_json, qty, price, total, notes
-                                      FROM ' . tbl('order_items') . ' WHERE order_id = :o', [':o' => $o['id']]);
+            // All items in ONE query (was one query per order on every 5-second poll).
+            $byOrder = [];
+            if ($orders) {
+                $ids = array_map(fn($o) => (int)$o['id'], $orders);
+                foreach (db_all('SELECT order_id, item_name, variant_label, addons_json, qty, price, total, notes
+                                 FROM ' . tbl('order_items') . ' WHERE order_id IN (' . implode(',', $ids) . ') ORDER BY id') as $it) {
+                    $oid = (int)$it['order_id']; unset($it['order_id']);
+                    $byOrder[$oid][] = $it;
+                }
             }
+            foreach ($orders as &$o) { $o['items'] = $byOrder[(int)$o['id']] ?? []; }
             unset($o);
             jsonSuccess('', ['orders' => $orders]);
             break;
