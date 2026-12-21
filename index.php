@@ -410,6 +410,50 @@ footer a{color:#cbd5e1}
 </div></section>
 <?php endif; ?>
 
+<!-- Free tool + guides + cities: useful content and internal links for visitors and search engines -->
+<?php
+blogSeedSync();
+seedSeoCitiesIfEmpty();
+try { $homePosts = db_all('SELECT title, slug, excerpt FROM ' . tbl('blog_posts') . " WHERE status='published' ORDER BY published_at DESC LIMIT 5"); }
+catch (Throwable $e) { $homePosts = []; }
+try { $homeCities = db_all('SELECT city_name, slug FROM ' . tbl('seo_cities') . ' WHERE is_active=1 ORDER BY priority DESC, city_name LIMIT 36'); }
+catch (Throwable $e) { $homeCities = []; }
+?>
+<section id="resources" style="background:var(--soft)"><div class="container">
+  <div class="sec-head reveal">
+    <div class="pill">Free resources</div>
+    <h2>Guides &amp; free tools for restaurant owners</h2>
+    <p>Practical help, whether or not you use <?= e($siteName) ?>.</p>
+  </div>
+  <div class="row g-3 reveal">
+    <div class="col-md-6 col-lg-4">
+      <a href="<?= e(BASE_URL) ?>/free-qr-code-generator" class="d-block h-100 p-4 rounded-4 text-decoration-none" style="background:linear-gradient(135deg,var(--s),var(--p));color:#fff">
+        <div class="fs-3 mb-1"><i class="bi bi-qr-code"></i></div>
+        <div class="fw-bold fs-5">Free QR Code Generator</div>
+        <div class="small opacity-75">Make a QR for your menu PDF, website or WhatsApp. No sign-up, no watermark.</div>
+      </a>
+    </div>
+    <?php foreach ($homePosts as $hp): ?>
+    <div class="col-md-6 col-lg-4">
+      <a href="<?= e(BASE_URL) ?>/blog/<?= e($hp['slug']) ?>" class="d-block h-100 p-4 rounded-4 bg-white border text-decoration-none" style="color:var(--ink)">
+        <div class="fw-bold mb-1"><?= e($hp['title']) ?></div>
+        <div class="small text-muted"><?= e(seoTrim((string)$hp['excerpt'], 110)) ?></div>
+      </a>
+    </div>
+    <?php endforeach; ?>
+  </div>
+  <?php if ($homePosts): ?><div class="text-center mt-3"><a href="<?= e(BASE_URL) ?>/blog" class="fw-semibold text-decoration-none">All guides &rarr;</a></div><?php endif; ?>
+
+  <?php if ($homeCities): ?>
+  <h3 class="h6 text-uppercase text-muted mt-5 mb-3 text-center" style="letter-spacing:.06em">QR menu software in your city</h3>
+  <div class="d-flex flex-wrap justify-content-center gap-2">
+    <?php foreach ($homeCities as $hc): ?>
+      <a href="<?= e(BASE_URL) ?>/digital-menu/<?= e($hc['slug']) ?>" class="badge rounded-pill bg-white border text-decoration-none fw-semibold px-3 py-2" style="color:var(--ink)"><?= e($hc['city_name']) ?></a>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+</div></section>
+
 <!-- CTA -->
 <section><div class="container reveal">
   <div class="cta">
@@ -435,6 +479,8 @@ footer a{color:#cbd5e1}
         <div class="d-flex flex-column gap-2 small">
           <a href="#features">Features</a><a href="#how">How it works</a>
           <?php if ($plans): ?><a href="#pricing">Pricing</a><?php endif; ?>
+          <a href="<?= e(BASE_URL) ?>/free-qr-code-generator">Free QR Code Generator</a>
+          <a href="<?= e(BASE_URL) ?>/blog">Blog &amp; Guides</a>
         </div>
       </div>
       <div class="col-6 col-md-4">

@@ -1,8 +1,9 @@
 {
-    "version": "1.16.1",
-    "released_on": "2026-12-15",
+    "version": "1.17.0",
+    "released_on": "2026-12-21",
     "min_php": "8.0",
     "changelog": [
+        "SEO growth pack: (1) blog launched with 10 starter guides (KOT full form, how to create a QR code menu, GST on restaurant bills, licences checklist, menu design tips, cloud kitchen guide, digital vs printed menu, WhatsApp orders, plus Hindi and Gujarati QR-menu guides) with related-guide links; (2) new free tool page /free-qr-code-generator (works in the browser, no sign-up); (3) 55 more city pages across India with real local dishes (101 cities, 24 states); (4) city pages now really use the new click-friendly titles — old auto-saved titles were overriding them; (5) home page links to the guides, the free tool and 36 city pages",
         "Orders board: 'Completed' and 'Cancelled' now show only today's orders (business day from 4 AM) instead of every order ever; finished orders show the time they were closed instead of a running '649h 20m' timer; open orders waiting 30+ minutes turn red; Order History loads by date (last 30 days by default, older via From/To) instead of being limited to the last 300 orders; the 5-second refresh now loads only the live board with one query for all items (much lighter on the server)",
         "Admin → Plans → Features now lists every feature of the software (22, grouped: Ordering, Customers, Reports & AI, Menu & Branding) with Select all / Clear all: adds Reception screen, Auto-print KOT, Call Waiter, Table Reservations, Discount Coupons, Loyalty, Customers CRM, Feedback, AI Business Advisor, AI Chatbot, AI Description Writer and TV Menu Board — each one really switches the feature on/off. New features stay ON for existing plans until you untick them, so nothing stops working after the update",
         "Plan features are now really enforced (before, only 'Remove branding' was): Direct Ordering → guest QR ordering, Waiter Ordering → waiter/reception screens and staff orders, KOT Screen → kitchen screen, Payment Gateway → diner online payment, Analytics → Reports & AI Advisor, WhatsApp → the restaurant's own order/bill/summary/booking messages (OTP and plan/payment notices always go), Multi-Language → language switch on the menu, AI Photo → auto-add photos. Locked features show a clear 'not in your plan — upgrade' screen",

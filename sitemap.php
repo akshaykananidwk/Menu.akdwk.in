@@ -11,6 +11,7 @@ $base = rtrim(BASE_URL, '/');
 $now  = date('c');
 
 $children = ['sitemap-pages.xml', 'sitemap-cities.xml'];
+blogSeedSync();
 // List the blog sitemap only when there is at least one published post —
 // Google reports an empty sitemap as an error.
 try { $posts = (int)db_val('SELECT COUNT(*) FROM ' . tbl('blog_posts') . " WHERE status='published'"); }

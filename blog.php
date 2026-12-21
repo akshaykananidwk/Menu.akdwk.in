@@ -3,6 +3,7 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/config/seo.php';
 checkMaintenance();
+blogSeedSync();   // publish the starter articles once
 
 $site = getSetting('site_name', 'AK Menu System');
 $primary = getSetting('primary_color', '#e63946');
@@ -20,7 +21,7 @@ if ($slug !== '') {
     try { db_query('UPDATE ' . tbl('blog_posts') . ' SET views=views+1 WHERE id=:id', [':id' => (int)$post['id']]); } catch (Throwable $ex) {}
     $canon = absUrl('blog/' . $post['slug']);
     $meta = [
-        'title'       => ($post['meta_title'] ?: $post['title']) . " | $site",
+        'title'       => seoTitleWithSite((string)($post['meta_title'] ?: $post['title']), $site),
         'description' => $post['meta_description'] ?: $post['excerpt'],
         'canonical'   => $canon, 'og_type' => 'article',
         'image'       => $post['featured_image'] ? mediaUrl($post['featured_image']) : null,
@@ -47,6 +48,23 @@ if ($slug !== '') {
         </div>
         <?php if ($post['featured_image']): ?><img src="<?= $e(mediaUrl($post['featured_image'])) ?>" alt="<?= $e($post['image_alt'] ?: $post['title']) ?>" style="border-radius:14px;margin-bottom:1.2rem" loading="lazy"><?php endif; ?>
         <article class="lp-content"><?= $post['content'] /* trusted admin HTML */ ?></article>
+
+        <div class="lp-cta-band">
+            <h2 style="margin:.2rem 0;font-size:1.3rem">Put your menu on a QR code today</h2>
+            <p style="color:var(--muted);margin:.4rem auto 1rem">AI builds your digital menu from a photo. Online ordering, KOT and WhatsApp alerts included. Free for 7 days.</p>
+            <a href="<?= $e(absUrl('signup.php')) ?>" class="btn-cta">Start free trial</a>
+            &nbsp; <a href="<?= $e(absUrl('free-qr-code-generator')) ?>" style="color:var(--p);font-weight:600">or make a free QR code &rarr;</a>
+        </div>
+        <?php
+        try { $more = db_all('SELECT title, slug FROM ' . tbl('blog_posts') . " WHERE status='published' AND id <> :id ORDER BY (category_id <=> :c) DESC, published_at DESC LIMIT 5",
+                             [':id' => (int)$post['id'], ':c' => $post['category_id']]); }
+        catch (Throwable $ex) { $more = []; }
+        if ($more): ?>
+        <h2 style="font-size:1.2rem">More guides</h2>
+        <ul class="lp-content" style="padding-left:1.1rem">
+            <?php foreach ($more as $m): ?><li><a href="<?= $e(absUrl('blog/' . $m['slug'])) ?>" style="color:var(--p)"><?= $e($m['title']) ?></a></li><?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
     </main>
     <?php
     render_landing_foot($site);
@@ -64,8 +82,8 @@ try {
 } catch (Throwable $ex) { $posts = []; }
 
 $meta = [
-    'title'       => "Blog — Digital Menu &amp; Restaurant Tips | $site",
-    'description' => "Guides and tips on QR code menus, digital ordering and growing your restaurant in India.",
+    'title'       => seoTitleWithSite('Restaurant Guides: QR Menu, KOT, GST & Licences', $site),
+    'description' => "Free guides for Indian restaurant owners: how to make a QR code menu, KOT meaning, GST on restaurant bills, licences, cloud kitchens and menu design tips.",
     'canonical'   => absUrl($cat !== '' ? 'blog/category/' . $cat : 'blog'),
 ];
 render_landing_head($meta, $primary, $secondary, $site);

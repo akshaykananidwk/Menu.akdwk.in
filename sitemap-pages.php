@@ -12,6 +12,7 @@ $pages = [
     ['', 'weekly', '1.0'],
     ['signup.php', 'monthly', '0.8'],
     ['blog', 'weekly', '0.6'],
+    ['free-qr-code-generator', 'monthly', '0.8'],
     ['terms', 'yearly', '0.3'],
     ['privacy', 'yearly', '0.3'],
     ['refund', 'yearly', '0.3'],

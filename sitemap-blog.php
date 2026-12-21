@@ -4,6 +4,7 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/config/seo.php';
 header('Content-Type: application/xml; charset=utf-8');
 
+blogSeedSync();
 if ($c = seoCacheGet('sitemap-blog')) { echo $c; exit; }
 
 $base = rtrim(BASE_URL, '/');

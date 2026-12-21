@@ -82,6 +82,15 @@ $content = cityLandingHtml($city, $liveCount);
 $cityName = $city['city_name'];
 $stateSlug = strtolower(str_replace(' ', '-', (string)$city['state']));
 
+// Titles/descriptions that were auto-saved by the old seeder are NOT custom text:
+// ignore them so every city uses the current (better) templates. Anything the
+// admin really wrote in SEO Manager still wins.
+$customTitle = trim((string)($city['meta_title'] ?? ''));
+if (stripos($customTitle, 'Digital Menu & QR Code Ordering in') === 0) { $customTitle = ''; }
+$customDesc  = trim((string)($city['meta_description'] ?? ''));
+if (stripos($customDesc, 'Create a QR code menu for your') === 0) { $customDesc = ''; }
+$city['meta_title'] = $customTitle; $city['meta_description'] = $customDesc;
+
 $meta = [
     // Written for clicks: who it is for + city + year in the title; free trial,
     // real benefit, starting price and a call to action in the description.

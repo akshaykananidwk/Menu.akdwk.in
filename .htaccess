@@ -70,6 +70,9 @@ RewriteRule ^login/?$ client/login.php [L,QSA]
 # ---- Legal / policy pages (needed for Razorpay activation) ----
 RewriteRule ^(terms|privacy|refund|shipping|contact)/?$ legal.php?page=$1 [L,QSA]
 
+# ---- Free tools ----
+RewriteRule ^free-qr-code-generator/?$ tools-qr.php [L,QSA]
+
 # ---- Blog clean URLs ----
 RewriteRule ^blog/?$ blog.php [L,QSA]
 RewriteRule ^blog/category/([a-z0-9\-]+)/?$ blog.php?category=$1 [L,QSA]

@@ -187,7 +187,7 @@ function render_landing_foot(string $site): void {
   </div>
   <div>
     <strong>Product</strong><br>
-    <a href="<?= $e(absUrl('')) ?>">Home</a> · <a href="<?= $e(absUrl('signup.php')) ?>">Sign up</a> · <a href="<?= $e(absUrl('blog')) ?>">Blog</a>
+    <a href="<?= $e(absUrl('')) ?>">Home</a> · <a href="<?= $e(absUrl('signup.php')) ?>">Sign up</a> · <a href="<?= $e(absUrl('blog')) ?>">Blog</a> · <a href="<?= $e(absUrl('free-qr-code-generator')) ?>">Free QR Code Generator</a>
   </div>
   <div>
     <strong>Legal</strong><br>
@@ -208,6 +208,11 @@ function render_landing_foot(string $site): void {
 // -----------------------------------------------------------------------------
 
 /** SEO <title> for a public menu. */
+/** "<title> | <site>" only when it still fits Google's ~60 characters; else the title alone. */
+function seoTitleWithSite(string $title, string $site): string {
+    return mb_strlen($title . ' | ' . $site) <= 60 ? $title . ' | ' . $site : $title;
+}
+
 /** Cheapest paid plan, e.g. "₹999" — used in snippets ("Plans from ₹999"). '' if none. */
 function seoStartingPrice(): string {
     static $v = null;
@@ -331,12 +336,40 @@ function menuRobots(array $tenant): string {
 // Programmatic city / cuisine content
 // -----------------------------------------------------------------------------
 
-/** Seed seo_cities from the code data on first use (idempotent). */
+/** Bump when posts are added to config/blog_seed.php; missing ones are then inserted once. */
+const BLOG_SEED_VERSION = '1';
+
+/**
+ * Publish the starter blog articles once per seed version (idempotent, cheap:
+ * one settings lookup when already done). Posts the admin deleted are not
+ * re-added until the version changes.
+ */
+function blogSeedSync(): void {
+    try {
+        if (getSetting('blog_seed_version', '0') === BLOG_SEED_VERSION) return;
+        require_once __DIR__ . '/blog_seed.php';
+        blogSeedRun();
+        setSetting('blog_seed_version', BLOG_SEED_VERSION);
+        seoCacheClear();
+    } catch (Throwable $e) { error_log('blogSeedSync: ' . $e->getMessage()); }
+}
+
+/** Bump when cities are added to seoCitySeed(); missing ones are then inserted once. */
+const SEO_CITY_SEED_VERSION = '2';
+
+/**
+ * Keep seo_cities in step with the code seed (idempotent): inserts any seed
+ * city whose slug is not in the table yet. Runs fully only when the table is
+ * empty or the seed version changed; cities the admin edited are never touched.
+ * Title / description are left NULL so the page uses the current templates.
+ */
 function seedSeoCitiesIfEmpty(): void {
     try {
         $n = (int)db_val('SELECT COUNT(*) FROM ' . tbl('seo_cities'));
-        if ($n > 0) return;
+        if ($n > 0 && getSetting('seo_city_seed_version', '1') === SEO_CITY_SEED_VERSION) return;
+        $have = array_flip(array_column(db_all('SELECT slug FROM ' . tbl('seo_cities')), 'slug'));
         foreach (seoCitySeed() as $c) {
+            if (isset($have[$c['slug']])) continue;
             $foods = implode(', ', $c['foods']);
             db_insert('seo_cities', [
                 'city_name'    => $c['city_name'],
@@ -344,9 +377,6 @@ function seedSeoCitiesIfEmpty(): void {
                 'state'        => $c['state'],
                 'slug'         => $c['slug'],
                 'population_tier' => $c['population_tier'],
-                'meta_title'   => "Digital Menu & QR Code Ordering in {$c['city_name']} | " . getSetting('site_name', 'AK Menu System'),
-                'meta_description' => seoTrim("Create a QR code menu for your {$c['city_name']} restaurant in minutes. AI menu import, online ordering, WhatsApp alerts. Popular local food: {$foods}. Free 7-day trial.", 160),
-                'h1'           => "Digital Menu & QR Code Ordering System in {$c['city_name']}",
                 'content_html' => 'Local specialities: ' . $foods . '. ' . ucfirst($c['hook']) . '.',
                 'latitude'     => $c['latitude'],
                 'longitude'    => $c['longitude'],
@@ -354,6 +384,8 @@ function seedSeoCitiesIfEmpty(): void {
                 'priority'     => $c['population_tier'] === 1 ? 100 : ($c['population_tier'] === 2 ? 70 : 40),
             ]);
         }
+        setSetting('seo_city_seed_version', SEO_CITY_SEED_VERSION);
+        if (function_exists('seoCacheClear')) { seoCacheClear(); }
     } catch (Throwable $e) { error_log('seedSeoCities: ' . $e->getMessage()); }
 }
 

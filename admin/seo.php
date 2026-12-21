@@ -29,7 +29,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 db_insert('seo_cities', [
                     'city_name' => $name, 'state' => trim((string)($_POST['state'] ?? '')), 'slug' => $slug,
                     'population_tier' => (int)($_POST['population_tier'] ?? 3),
-                    'meta_title' => "Digital Menu & QR Code Ordering in $name | " . getSetting('site_name', 'AK Menu System'),
                     'h1' => "Digital Menu & QR Code Ordering System in $name",
                     'is_active' => 1, 'priority' => (int)($_POST['priority'] ?? 40),
                 ]);
@@ -46,7 +45,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 db_insert('seo_cities', [
                     'city_name' => $cols[0], 'state' => $cols[1] ?? '', 'slug' => $slug,
                     'population_tier' => (int)($cols[2] ?? 3),
-                    'meta_title' => "Digital Menu & QR Code Ordering in {$cols[0]} | " . getSetting('site_name', 'AK Menu System'),
                     'h1' => "Digital Menu & QR Code Ordering System in {$cols[0]}",
                     'is_active' => 1, 'priority' => 40,
                 ]);
