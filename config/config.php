@@ -93,6 +93,7 @@ require CONFIG_PATH . '/ops.php';        // POS, khata, inventory, stations, del
 require CONFIG_PATH . '/growth.php';     // v1.19: marketing, rewards, menu boosters
 require CONFIG_PATH . '/staffops.php';   // v1.20: staff, reports & multi-outlet
 require CONFIG_PATH . '/bizpack.php';    // v1.21: business, online presence & AI
+require CONFIG_PATH . '/tracking.php';   // v1.22: conversion tracking (trial start, plan purchase)
 
 // Apply saved timezone / idle-timeout once DB helpers are available.
 if (isset($pdo)) {

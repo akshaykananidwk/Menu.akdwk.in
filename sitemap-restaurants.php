@@ -10,7 +10,7 @@ header('Content-Type: application/xml; charset=utf-8');
 $per  = 40000;
 $page = max(1, (int)($_GET['p'] ?? 1));
 $key  = 'sitemap-restaurants-v2-' . $page;   // v2: old cache held an empty list
-if ($c = seoCacheGet($key)) { echo $c; exit; }
+if ($c = seoCacheGet($key)) { echo $c; return; }   // return (not exit) so sitemap.php can include this file
 
 $base = rtrim(BASE_URL, '/');
 $off  = ($page - 1) * $per;

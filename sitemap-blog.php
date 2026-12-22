@@ -5,7 +5,7 @@ require_once __DIR__ . '/config/seo.php';
 header('Content-Type: application/xml; charset=utf-8');
 
 blogSeedSync();
-if ($c = seoCacheGet('sitemap-blog')) { echo $c; exit; }
+if ($c = seoCacheGet('sitemap-blog')) { echo $c; return; }   // return (not exit) so sitemap.php can include this file
 
 $base = rtrim(BASE_URL, '/');
 $xml  = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";

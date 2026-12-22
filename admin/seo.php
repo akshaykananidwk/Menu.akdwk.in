@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $a = $_POST['do'] ?? '';
     try {
         if ($a === 'settings') {
-            foreach (['google_site_verification','bing_site_verification','ga4_id','gtm_id','seo_description','seo_keywords'] as $k) {
+            foreach (['google_site_verification','bing_site_verification','ga4_id','gtm_id','gads_id','gads_trial_label','gads_purchase_label','meta_pixel_id','seo_description','seo_keywords'] as $k) {
                 if (array_key_exists($k, $_POST)) { setSetting($k, trim((string)$_POST[$k])); }
             }
         } elseif ($a === 'seed_cities') {
@@ -107,6 +107,26 @@ $cityCount = count($cities);
           <input name="ga4_id" class="form-control" value="<?= $v('ga4_id') ?>" placeholder="G-XXXXXXXXXX"></div>
         <div class="col-md-6"><label class="form-label">Google Tag Manager ID</label>
           <input name="gtm_id" class="form-control" value="<?= $v('gtm_id') ?>" placeholder="GTM-XXXXXX"></div>
+        <div class="col-12"><div class="border rounded-3 p-3 bg-light">
+          <div class="fw-semibold mb-1"><i class="bi bi-bullseye"></i> Conversion tracking — key events</div>
+          <div class="small text-muted mb-2"><b>trial_start</b> fires when a restaurant creates a free-trial account; <b>purchase</b> fires when a plan invoice is paid (online, webhook or approved here), with the plan amount before GST in INR (GST sent as tax) and the invoice number as transaction ID. In GA4 mark <code>trial_start</code> and <code>purchase</code> as key events (Admin → Events). With GTM, use the dataLayer events of the same names. No name, mobile or e-mail is sent.</div>
+          <div class="row g-2">
+            <div class="col-md-3"><label class="form-label small mb-0">Google Ads ID</label><input name="gads_id" class="form-control form-control-sm" value="<?= $v('gads_id') ?>" placeholder="AW-123456789"></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Ads label · trial start</label><input name="gads_trial_label" class="form-control form-control-sm" value="<?= $v('gads_trial_label') ?>" placeholder="AbC-D_efG"></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Ads label · purchase</label><input name="gads_purchase_label" class="form-control form-control-sm" value="<?= $v('gads_purchase_label') ?>" placeholder="HiJ-K_lmN"></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Meta Pixel ID</label><input name="meta_pixel_id" class="form-control form-control-sm" value="<?= $v('meta_pixel_id') ?>" placeholder="123456789012345"></div>
+          </div>
+          <?php $convRows = []; try { $convRows = db_all('SELECT c.*, t.restaurant_name FROM ' . tbl('conversions') . ' c LEFT JOIN ' . tbl('tenants') . ' t ON t.id = c.tenant_id ORDER BY c.id DESC LIMIT 15'); } catch (Throwable $e) {} ?>
+          <?php if ($convRows): ?>
+          <div class="table-responsive mt-3"><table class="table table-sm small mb-0 bg-white">
+            <thead><tr><th>When</th><th>Event</th><th>Restaurant</th><th>Transaction</th><th class="text-end">Value</th><th>Sent to browser</th></tr></thead>
+            <tbody><?php foreach ($convRows as $cr): ?><tr>
+              <td><?= e(date('d-m-Y H:i', strtotime($cr['created_at']))) ?></td><td><code><?= e($cr['event']) ?></code></td><td><?= e((string)$cr['restaurant_name']) ?></td>
+              <td><?= e($cr['txn_id']) ?></td><td class="text-end">₹<?= e(number_format((float)$cr['value'], 2)) ?></td>
+              <td><?= $cr['fired_at'] ? '<span class="badge bg-success">' . e(date('d-m H:i', strtotime($cr['fired_at']))) . '</span>' : '<span class="badge bg-warning text-dark">waiting for owner login</span>' ?></td>
+            </tr><?php endforeach; ?></tbody></table></div>
+          <?php endif; ?>
+        </div></div>
         <div class="col-12"><label class="form-label">Default site meta description</label>
           <input name="seo_description" class="form-control" maxlength="160" value="<?= $v('seo_description') ?>"></div>
         <div class="col-12"><label class="form-label">Default keywords</label>

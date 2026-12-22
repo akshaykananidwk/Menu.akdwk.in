@@ -115,6 +115,7 @@ function seoCitySeed(): array {
         ['Shimla','શિમલા','Himachal Pradesh','shimla',2,31.1048,77.1734,['Siddu','Chana Madra','Babru'],'the queen of hill stations, with Mall Road cafés and Himachali Siddu'],
         ['Siliguri','સિલીગુડી','West Bengal','siliguri',2,26.7271,88.3953,['Momos','Thukpa','Darjeeling Tea'],'the gateway to Darjeeling and Sikkim, loved for Momos and Thukpa'],
     ];
+    if (function_exists('seoExtraCities')) { $c = array_merge($c, seoExtraCities()); }   // v1.22 nearby Saurashtra towns
     $rows = [];
     foreach ($c as $x) {
         $rows[] = [
@@ -137,5 +138,5 @@ function seoCuisineTypes(): array {
         'fine-dining'   => ['Fine Dining Restaurant', 'Fine Dining Restaurants', '🍷', 'An elegant, branded digital menu with rich descriptions and a premium look.'],
         'sweet-shop'    => ['Sweet Shop', 'Sweet Shops', '🍬', 'Display mithai by weight and piece with clear prices — ideal for festivals and gifting.'],
         'juice-bar'     => ['Juice Bar', 'Juice Bars', '🥤', 'A colourful QR menu for juices, shakes and smoothies with quick counter ordering.'],
-    ];
+    ] + (function_exists('seoExtraTypes') ? seoExtraTypes() : []);   // v1.22 more business types
 }

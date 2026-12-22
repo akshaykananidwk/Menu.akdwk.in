@@ -63,6 +63,7 @@ function nav_item(string $key, string $active, string $url, string $icon, string
       <?= nav_item('seo',$activeNav,'/admin/seo.php','bi-search','SEO Manager') ?>
       <?= nav_item('marketing',$activeNav,'/admin/marketing.php','bi-megaphone-fill','Marketing & Ads') ?>
       <?= nav_item('domains',$activeNav,'/admin/domains.php','bi-globe2','Custom Domains') ?>
+      <?= nav_item('proof',$activeNav,'/admin/proof.php','bi-patch-check','Homepage Proof') ?>
       <div class="nav-section">Finance</div>
       <?php $prPending = pendingPlanRequests(); ?>
       <a class="nav-link <?= $activeNav === 'plan_requests' ? 'active' : '' ?>" href="<?= e(BASE_URL) ?>/admin/plan_requests.php">

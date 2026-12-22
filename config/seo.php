@@ -6,6 +6,7 @@
  */
 defined('ROOT_PATH') or exit;
 require_once CONFIG_PATH . '/seo_data.php';
+require_once CONFIG_PATH . '/seo_local.php';   // v1.22 hand-written type & nearby-city content
 
 /** Absolute URL for a site-relative path. */
 function absUrl(string $path = ''): string {
@@ -75,13 +76,8 @@ function renderMeta(array $d): string {
     // Verification + analytics (site-wide)
     if ($g = getSetting('google_site_verification', '')) { $h .= '<meta name="google-site-verification" content="' . $e($g) . "\">\n"; }
     if ($b = getSetting('bing_site_verification', ''))   { $h .= '<meta name="msvalidate.01" content="' . $e($b) . "\">\n"; }
-    if ($ga = getSetting('ga4_id', '')) {
-        $h .= '<script async src="https://www.googletagmanager.com/gtag/js?id=' . $e($ga) . '"></script>' . "\n";
-        $h .= "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','" . $e($ga) . "');</script>\n";
-    }
-    if ($gtm = getSetting('gtm_id', '')) {
-        $h .= "<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','" . $e($gtm) . "');</script>\n";
-    }
+    // Analytics + conversion helper (GA4, GTM, Google Ads, Meta Pixel) — config/tracking.php.
+    if (function_exists('trackHeadTags')) { $h .= trackHeadTags(); }
     return $h;
 }
 
@@ -149,6 +145,7 @@ a{text-decoration:none}img{max-width:100%}
 .city-grid{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0 1.4rem}
 .city-chip{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:.45rem .9rem;color:var(--ink);font-weight:600;font-size:.9rem}
 .city-chip:hover{border-color:var(--p);color:var(--p)}
+.lp-links{line-height:2;font-size:.95rem}
 .rest-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.7rem;margin:.6rem 0 1.4rem}
 .rest-card{display:flex;align-items:center;gap:.6rem;border:1px solid var(--line);border-radius:12px;padding:.6rem .8rem;color:var(--ink);font-weight:600}
 .rest-card:hover{box-shadow:0 8px 20px -12px rgba(0,0,0,.25)}
@@ -379,7 +376,7 @@ function blogSeedSync(): void {
 }
 
 /** Bump when cities are added to seoCitySeed(); missing ones are then inserted once. */
-const SEO_CITY_SEED_VERSION = '2';
+const SEO_CITY_SEED_VERSION = '3';   // 3 = v1.22 nearby Saurashtra towns
 
 /**
  * Keep seo_cities in step with the code seed (idempotent): inserts any seed

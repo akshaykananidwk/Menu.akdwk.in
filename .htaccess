@@ -52,7 +52,7 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 # ---- SEO: dynamic sitemaps + robots + IndexNow key ----
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
-RewriteRule ^sitemap_index\.xml$ sitemap.php [L]
+RewriteRule ^sitemap_index\.xml$ sitemap.php?index=1 [L]
 RewriteRule ^sitemap-pages\.xml$ sitemap-pages.php [L]
 RewriteRule ^sitemap-cities\.xml$ sitemap-cities.php [L]
 RewriteRule ^sitemap-blog\.xml$ sitemap-blog.php [L]

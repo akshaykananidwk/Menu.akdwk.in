@@ -50,8 +50,10 @@ body{font-family:'Poppins','Noto Sans Gujarati',system-ui,sans-serif;background:
 .btn-p:hover{filter:brightness(.93);color:#fff;}
 .trial-badge{background:#d1e7dd;color:#0f5132;border-radius:20px;padding:3px 12px;font-size:.8rem;font-weight:600;}
 </style>
+<?= function_exists('trackHeadTags') ? trackHeadTags() : '' ?>
 </head>
 <body>
+<?= function_exists('trackBodyTag') ? trackBodyTag() : '' ?>
 <div class="wrap">
   <div class="card">
     <div class="brandbar text-center">
@@ -223,6 +225,8 @@ function showError(msg){
     '<button class="btn btn-p" onclick="location.reload()">Try again</button>';
 }
 function showDone(d){
+  // v1.22 conversion: free-trial start (no personal data is sent).
+  try{ if(d.track && typeof akTrack==='function'){ akTrack('trial_start', d.track); } }catch(e){}
   document.getElementById('processing').style.display='none';
   const done=document.getElementById('done'); done.style.display='block';
   const aiLine = d.ai_ok

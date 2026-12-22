@@ -202,7 +202,14 @@ regenerateSession();
 $_SESSION['tenant_id'] = $tenantId;
 $_SESSION['lang']      = $lang;
 
+// v1.22 conversion: trial_start (fired on the signup "done" screen).
+$track = null;
+if (function_exists('trackQueue') && trackQueue((int)$tenantId, 'trial_start', 'trial-' . (int)$tenantId, 0.0, ['plan' => (string)$plan['name']], true)) {
+    $track = ['transaction_id' => 'trial-' . (int)$tenantId, 'value' => 0, 'currency' => 'INR', 'plan' => (string)$plan['name']];
+}
+
 jsonSuccess('Account created successfully!', [
+    'track'        => $track,
     'slug'         => $slug,
     'menu_url'     => $menuUrl,
     'panel_url'    => BASE_URL . '/client/index.php',

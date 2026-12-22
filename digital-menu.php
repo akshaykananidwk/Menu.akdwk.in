@@ -78,7 +78,23 @@ try { $liveCount = (int)db_val('SELECT COUNT(*) FROM ' . tbl('tenants') . " WHER
 catch (Throwable $e2) {}
 $nearby = nearbyCities($city);
 $faq    = cityFaq($city);
-$content = cityLandingHtml($city, $liveCount);
+// v1.22: hand-written local section for the towns around Dwarka, and nearby = closest by distance.
+$local  = seoCityLocal()[$city['slug']] ?? null;
+if ($local && !empty($city['latitude']) && !empty($city['longitude'])) {
+    try {
+        $near = db_all('SELECT city_name, slug, state, latitude, longitude FROM ' . tbl('seo_cities') . ' WHERE is_active = 1 AND slug <> :s AND latitude IS NOT NULL AND state = :st', [':s' => $city['slug'], ':st' => $city['state']]);
+        $la = (float)$city['latitude']; $lo = (float)$city['longitude'];
+        foreach ($near as &$n) { $n['km'] = (int)round(111 * sqrt(pow((float)$n['latitude'] - $la, 2) + pow(((float)$n['longitude'] - $lo) * cos(deg2rad($la)), 2))); }
+        unset($n);
+        usort($near, fn($a, $b) => $a['km'] <=> $b['km']);
+        if ($near) { $nearby = array_slice($near, 0, 8); }
+    } catch (Throwable $e2) { }
+    // Keep only the generic questions the page body doesn't already answer (price, Gujarati).
+    $faq = array_values(array_filter($faq, fn($f) => stripos($f[0], 'How much') === 0 || stripos($f[0], 'Gujarati') !== false));
+    $faq[] = ["Is there local support for restaurants in {$city['city_name']}?", "Yes. $site is run from Dwarka, Gujarat. Setup help and support are available on WhatsApp in Gujarati and English."];
+}
+$cityTypes = seoCuisineTypes();
+$content = $local ? cityLocalExtraHtml($city, $liveCount) : cityLandingHtml($city, $liveCount);   // v1.22 local towns: own text
 $cityName = $city['city_name'];
 $stateSlug = strtolower(str_replace(' ', '-', (string)$city['state']));
 
@@ -94,13 +110,14 @@ $city['meta_title'] = $customTitle; $city['meta_description'] = $customDesc;
 $meta = [
     // Written for clicks: who it is for + city + year in the title; free trial,
     // real benefit, starting price and a call to action in the description.
-    'title'       => $city['meta_title'] ?: "QR Code Menu for $cityName Restaurants (" . date('Y') . ") | $site",
+    'title'       => $city['meta_title'] ?: ($local ? "QR Menu for Restaurants in $cityName (" . date('Y') . ") – Free Trial | $site" : "QR Code Menu for $cityName Restaurants (" . date('Y') . ") | $site"),
     'description' => $city['meta_description'] ?: seoTrim("✓ Free 7-day trial" . (seoStartingPrice() ? " · Plans from " . seoStartingPrice() : '')
                          . ". QR menu for $cityName restaurants & cafés — guests scan, order & pay by phone. AI builds your menu from a photo. Start in 5 min →", 155),
     'canonical'   => absUrl($canonicalPath),
     'og_type'     => 'website',
 ];
-$h1 = $city['h1'] ?: "Digital Menu &amp; QR Code Ordering System in $cityName";
+$h1 = $city['h1'] ?: ($local ? "QR Menu &amp; Ordering for Restaurants in " . htmlspecialchars($cityName, ENT_QUOTES) : "Digital Menu &amp; QR Code Ordering System in $cityName");
+if ($local && stripos((string)$city['h1'], 'Digital Menu & QR Code Ordering System in') === 0) { $h1 = "QR Menu &amp; Ordering for Restaurants in " . htmlspecialchars($cityName, ENT_QUOTES); }
 
 // JSON-LD: Service (areaServed city) + FAQPage + Breadcrumb
 $ld = [
@@ -132,6 +149,17 @@ render_landing_head($meta, $primary, $secondary, $site, $ld);
 </div></header>
 
 <main class="wrap lp-main">
+    <?php if ($local): ?>
+    <article class="lp-content">
+        <p><?= $e($local['intro']) ?></p>
+        <h2>Who uses a QR menu in <?= $e($cityName) ?></h2>
+        <p><?= $e($local['who']) ?></p>
+        <h2>What helps most in <?= $e($cityName) ?></h2>
+        <ul><?php foreach ($local['features'] as $lf): ?><li><strong><?= $e($lf[0]) ?></strong> — <?= $e($lf[1]) ?></li><?php endforeach; ?></ul>
+        <h2>Busy seasons</h2>
+        <p><?= $e($local['season']) ?></p>
+    </article>
+    <?php endif; ?>
     <article class="lp-content"><?= $content ?></article>
 
     <?php if ($restaurants): ?>
@@ -157,10 +185,17 @@ render_landing_head($meta, $primary, $secondary, $site, $ld);
     <h2>Nearby cities</h2>
     <div class="city-grid">
         <?php foreach ($nearby as $n): ?>
-            <a class="city-chip" href="<?= $e(absUrl('digital-menu/' . $n['slug'])) ?>"><?= $e($n['city_name']) ?></a>
+            <a class="city-chip" href="<?= $e(absUrl('digital-menu/' . $n['slug'])) ?>"><?= $e($n['city_name']) ?><?= isset($n['km']) ? ' <small style="opacity:.6">' . (int)$n['km'] . ' km</small>' : '' ?></a>
         <?php endforeach; ?>
     </div>
     <?php endif; ?>
+
+    <h2>By type of business</h2>
+    <div class="city-grid">
+        <?php foreach ($cityTypes as $ts => $tv): ?>
+            <a class="city-chip" href="<?= $e(absUrl('qr-menu-for/' . $ts)) ?>"><?= $tv[2] ?> <?= $e($tv[1]) ?></a>
+        <?php endforeach; ?>
+    </div>
 
     <div class="lp-cta-band">
         <h2>Ready to digitise your <?= $e($cityName) ?> restaurant?</h2>

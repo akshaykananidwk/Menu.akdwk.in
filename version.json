@@ -1,18 +1,14 @@
 {
-    "version": "1.21.0",
+    "version": "1.22.0",
     "released_on": "2026-12-22",
     "min_php": "8.0",
     "changelog": [
-        "Business, Online & AI pack (features 76–100). New panel pages: Brands, Company & Events · Website & Marketing · AI & Modern Tools (sidebar section 'Business & Online')",
-        "Cloud-kitchen brands: several brands from one kitchen, each with its own name, logo, colour and menu link (/r/{slug}?brand=code); categories mapped to brands; brand shown on the kitchen screen and printed menu card; brand-wise sales report",
-        "Owner approval: big discounts (above a % or ₹ amount), item removal, no-charge bills and staff cancels can wait for the owner — the owner gets a WhatsApp link with Approve / Reject (or approves in the panel); POS waits and continues by itself; optional manager-PIN fallback",
-        "Company accounts: offices order now and pay monthly — add orders or attach unpaid counter bills, company discount and credit limit, one monthly bill (print / PDF, WhatsApp), mark paid (bank / UPI / cheque) and all its orders become paid",
-        "Party, catering & banquet bookings: calendar, halls with clash check, food packages per plate, extras, GST, advance payments with balance, quotation / confirmation print, kitchen prep sheet and WhatsApp quote",
-        "Restaurant mini website (/site/{slug}): cover photo, about, popular dishes, gallery, events, opening hours per day, open-now badge, map, contact, reviews and Google schema; own domain support with DNS check and Admin → Custom Domains to activate",
-        "Google kit (hours, description with AI, links, menu CSV + richer Google data on the menu page), public restaurant directory (/restaurants and /restaurants/{city}) in the sitemap, events / offers banner on the menu, Wi-Fi password and social buttons on the menu",
-        "Print-ready menu card (A3 / A4 / A5, 1–3 columns, classic / modern / dark, English / Gujarati, with QR) → Save as PDF; Instagram post maker and WhatsApp-status offer poster maker (in the browser, with AI captions); 6 festival table-tent designs (Diwali, Uttarayan, Holi, Navratri, Christmas, Independence Day)",
-        "Voice ordering on the menu (speak dishes in English / Hindi / Gujarati → added to cart; AI used only when needed), AI demand forecast with stock needs, AI price tips, AI review replies (copy to Google or send to the guest), food photo enhancer with undo, one-click menu translation into 10 languages",
-        "Kitchen screen speaks late orders ('Table 5 has been waiting 20 minutes'), guest recognition by mobile number (visits, favourites, birthday, VIP, likes) in POS and the panel, self-order kiosk for a counter tablet (/kiosk), and offline POS billing that saves bills on the device and uploads them once when the internet is back",
-        "Microphone / camera / location are now allowed for this site's own pages (needed for voice ordering and the Staff Hub selfie check-in). Database update 1.21.0 adds new tables only; nothing existing is changed"
+        "Conversion tracking: key events 'trial_start' (free-trial account created) and 'purchase' (plan invoice paid — online, Razorpay webhook or approved by admin; value = plan amount before GST in INR with GST sent as tax, transaction ID = invoice number). Sent to GA4, Google Tag Manager (dataLayer), Google Ads conversions and Meta Pixel — set the IDs in Admin → SEO Manager. Each event is counted once; no name, mobile or e-mail is sent",
+        "Tracking tags now also on the sign-up page and home page; the owner panel fires queued purchase events on the owner's next visit (not while an admin is impersonating)",
+        "Home page hero: real restaurants with logo / photo and a one-line quote (only entries marked 'owner gave permission') and a 'See a live demo menu' link — manage in Admin → Homepage Proof",
+        "Hero counters ('Restaurants live', 'Menus scanned') are now an admin switch, off by default, and show the real numbers when on",
+        "Business-type pages with their own text: restaurant, hotel, café, dhaba, bakery, sweet shop, cloud kitchen, food truck, fine dining, juice bar, plus new banquet hall, caterer, thali restaurant and fast food pages (/qr-menu-for/{type})",
+        "Nearby city pages with hand-written local content: Dwarka, Okha, Khambhalia, Jamnagar, Rajkot, Porbandar, Junagadh, Veraval, Gondal, Jetpur, Morbi, Bhavnagar — with nearby towns by distance and links to every business type",
+        "/sitemap.xml now lists every public URL in one file (home, pages, business types, city and state pages, blog, restaurant menus and websites); /sitemap_index.xml stays as the index of child sitemaps"
     ]
 }

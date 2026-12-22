@@ -9,6 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/toastr@2.1.4/build/toastr.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.3/Sortable.min.js"></script>
+<?= function_exists('trackPendingHtml') ? trackPendingHtml((int)currentTenantId()) : '' ?>
 <script>toastr.options={positionClass:'toast-top-right',progressBar:true,timeOut:3500};</script>
 <script src="<?= e(assetUrl('assets/js/app.js')) ?>"></script>
 <!-- Install as an app (desktop / phone) -->

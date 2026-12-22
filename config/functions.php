@@ -636,6 +636,7 @@ function planInvoice(int $tenantId, array $plan, string $status, array $opts = [
     if (function_exists('akEarnInvoicePaid')) {
         $status === 'paid' ? akEarnInvoicePaid((int)$id) : akEarnInvoiceCreated((int)$id);
     }
+    if ($status === 'paid' && function_exists('trackInvoicePaid')) { trackInvoicePaid((int)$id); }   // v1.22 conversion: purchase
     return [$id, $invNo, $total];
 }
 
@@ -643,6 +644,7 @@ function planInvoice(int $tenantId, array $plan, string $status, array $opts = [
 function markPlanInvoicePaid(int $invoiceId, string $mode = '', string $ref = ''): void {
     db_update('invoices', ['status' => 'paid', 'paid_on' => date('Y-m-d')], ['id' => $invoiceId]);
     if (function_exists('akEarnInvoicePaid')) { akEarnInvoicePaid($invoiceId); } // AK Earn: payment confirmed
+    if (function_exists('trackInvoicePaid')) { trackInvoicePaid($invoiceId); }    // v1.22 conversion: purchase
     try {
         $d = db_one('SELECT * FROM ' . tbl('invoice_details') . ' WHERE invoice_id = :i', [':i' => $invoiceId]);
         if ($d) {
