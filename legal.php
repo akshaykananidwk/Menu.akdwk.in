@@ -42,11 +42,19 @@ if (!isset($pages[$page])) { require __DIR__ . '/404.php'; exit; }
 $contactHtml = '<ul>'
     . '<li><b>Business name:</b> ' . $e($legal) . '</li>'
     . ($email   !== '' ? '<li><b>E-mail:</b> <a href="mailto:' . $e($email) . '">' . $e($email) . '</a></li>' : '')
-    . ($phone   !== '' ? '<li><b>Phone / WhatsApp:</b> ' . $e($phone) . '</li>' : '')
+    . ($phone   !== '' ? '<li><b>Phone / WhatsApp:</b> ' . $e($phone)
+        . (($wa = formatWaNumber($phone) ?? '') !== '' ? ' · <a href="https://wa.me/' . $e($wa) . '" target="_blank" rel="noopener" data-track="contact_page">WhatsApp</a>' : '')
+        . '</li>' : '')
+    . (($call = preg_replace('/[^0-9+]/', '', (string)getSetting('support_call_number', ''))) !== '' ? '<li><b>Call:</b> <a href="tel:' . $e($call) . '" data-track="contact_page">' . $e((string)getSetting('support_call_number', '')) . '</a></li>' : '')
     . ($address !== '' ? '<li><b>Address:</b> ' . nl2br($e($address)) . '</li>' : '')
     . '</ul>';
 
 $S = $e($site);
+// v1.22.1: analytics / ad cookies only after consent (shown only when a tag is configured).
+$cookieExtra = (function_exists('trackEnabled') && trackEnabled())
+    ? '<p>If you click <b>Accept</b> in the cookie banner, we also load Google Analytics, Google Tag Manager, Google Ads and Meta (Facebook) Pixel to measure visits, sign-ups and purchases. If you click <b>Reject</b>, these are not loaded. You can change your choice any time with the <a href="#" data-ak-consent>Cookie settings</a> link.</p>'
+      . '<p>When you arrive from an ad or campaign link, we keep the campaign name and ad click ID (utm, gclid, fbclid) in our own cookie for 90 days and save it with your account and invoices, so we know which campaigns bring restaurants. It is not shared with anyone. When a plan is paid, we send the plan, amount and invoice number (no name, phone or e-mail) to Google Analytics.</p>'
+    : '';
 $L = $e($legal);
 $defaults = [
 'terms' => <<<HTML
@@ -104,6 +112,7 @@ HTML,
 <p>We keep data while your account is active and as required by law. You can ask us to correct or delete your data by contacting us.</p>
 <h2>Cookies</h2>
 <p>We use essential cookies to keep you logged in and to remember your cart and language.</p>
+{$cookieExtra}
 <h2>Contact</h2>
 {$contactHtml}
 HTML,

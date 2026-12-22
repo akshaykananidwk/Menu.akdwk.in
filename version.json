@@ -1,14 +1,12 @@
 {
-    "version": "1.22.0",
+    "version": "1.22.1",
     "released_on": "2026-12-22",
     "min_php": "8.0",
     "changelog": [
-        "Conversion tracking: key events 'trial_start' (free-trial account created) and 'purchase' (plan invoice paid — online, Razorpay webhook or approved by admin; value = plan amount before GST in INR with GST sent as tax, transaction ID = invoice number). Sent to GA4, Google Tag Manager (dataLayer), Google Ads conversions and Meta Pixel — set the IDs in Admin → SEO Manager. Each event is counted once; no name, mobile or e-mail is sent",
-        "Tracking tags now also on the sign-up page and home page; the owner panel fires queued purchase events on the owner's next visit (not while an admin is impersonating)",
-        "Home page hero: real restaurants with logo / photo and a one-line quote (only entries marked 'owner gave permission') and a 'See a live demo menu' link — manage in Admin → Homepage Proof",
-        "Hero counters ('Restaurants live', 'Menus scanned') are now an admin switch, off by default, and show the real numbers when on",
-        "Business-type pages with their own text: restaurant, hotel, café, dhaba, bakery, sweet shop, cloud kitchen, food truck, fine dining, juice bar, plus new banquet hall, caterer, thali restaurant and fast food pages (/qr-menu-for/{type})",
-        "Nearby city pages with hand-written local content: Dwarka, Okha, Khambhalia, Jamnagar, Rajkot, Porbandar, Junagadh, Veraval, Gondal, Jetpur, Morbi, Bhavnagar — with nearby towns by distance and links to every business type",
-        "/sitemap.xml now lists every public URL in one file (home, pages, business types, city and state pages, blog, restaurant menus and websites); /sitemap_index.xml stays as the index of child sitemaps"
+        "Purchases sent from the server: with a GA4 Measurement Protocol API secret (Admin → SEO Manager), every paid plan — online, Razorpay webhook or approved by admin — is sent to Google Analytics 4 right after the payment is confirmed, once per invoice number, and never again from the browser. Failed sends are retried by the cron (up to 5 times) and can be retried by hand; a 'Test GA4 server connection' button checks the setup",
+        "Cookie consent: Google Analytics, Tag Manager, Google Ads and Meta Pixel load only after the visitor clicks Accept in the new cookie banner; Reject loads nothing. 'Cookie settings' link in the footers; the default Privacy Policy explains it",
+        "Click events: whatsapp_click and call_click for WhatsApp and call buttons on the marketing site; new optional 'Support call number' (Admin → Settings → Contact) adds Call buttons to the home page, landing pages and Contact page",
+        "Campaign attribution: utm_source, utm_medium, utm_campaign, gclid and fbclid are kept from the landing visit (first-party cookie, 90 days) and saved on the restaurant at sign-up and on each plan invoice; shown in Admin → Restaurants and Admin → Invoices",
+        "Town pages fact-checked: unsupported local claims removed, menu-language and room-QR wording corrected, nearby distances marked as straight-line"
     ]
 }

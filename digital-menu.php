@@ -91,7 +91,9 @@ if ($local && !empty($city['latitude']) && !empty($city['longitude'])) {
     } catch (Throwable $e2) { }
     // Keep only the generic questions the page body doesn't already answer (price, Gujarati).
     $faq = array_values(array_filter($faq, fn($f) => stripos($f[0], 'How much') === 0 || stripos($f[0], 'Gujarati') !== false));
-    $faq[] = ["Is there local support for restaurants in {$city['city_name']}?", "Yes. $site is run from Dwarka, Gujarat. Setup help and support are available on WhatsApp in Gujarati and English."];
+    // Claim needs owner confirmation (see v1.22.1 claims list): based in Dwarka; WhatsApp only if a support number is set.
+    $faq[] = ["Is there local support for restaurants in {$city['city_name']}?", "Yes. $site is run from Dwarka, Gujarat"
+        . (trim((string)getSetting('support_whatsapp', '')) !== '' ? ', and setup help is available on WhatsApp.' : '.')];
 }
 $cityTypes = seoCuisineTypes();
 $content = $local ? cityLocalExtraHtml($city, $liveCount) : cityLandingHtml($city, $liveCount);   // v1.22 local towns: own text
@@ -156,8 +158,10 @@ render_landing_head($meta, $primary, $secondary, $site, $ld);
         <p><?= $e($local['who']) ?></p>
         <h2>What helps most in <?= $e($cityName) ?></h2>
         <ul><?php foreach ($local['features'] as $lf): ?><li><strong><?= $e($lf[0]) ?></strong> — <?= $e($lf[1]) ?></li><?php endforeach; ?></ul>
+        <?php if ($local['season'] !== ''): ?>
         <h2>Busy seasons</h2>
         <p><?= $e($local['season']) ?></p>
+        <?php endif; ?>
     </article>
     <?php endif; ?>
     <article class="lp-content"><?= $content ?></article>
@@ -185,7 +189,7 @@ render_landing_head($meta, $primary, $secondary, $site, $ld);
     <h2>Nearby cities</h2>
     <div class="city-grid">
         <?php foreach ($nearby as $n): ?>
-            <a class="city-chip" href="<?= $e(absUrl('digital-menu/' . $n['slug'])) ?>"><?= $e($n['city_name']) ?><?= isset($n['km']) ? ' <small style="opacity:.6">' . (int)$n['km'] . ' km</small>' : '' ?></a>
+            <a class="city-chip" href="<?= $e(absUrl('digital-menu/' . $n['slug'])) ?>"><?= $e($n['city_name']) ?><?= isset($n['km']) ? ' <small style="opacity:.6" title="Straight-line distance">~' . (int)$n['km'] . ' km</small>' : '' ?></a>
         <?php endforeach; ?>
     </div>
     <?php endif; ?>

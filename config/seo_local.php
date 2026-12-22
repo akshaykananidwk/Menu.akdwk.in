@@ -25,7 +25,7 @@ function seoTypeContent(): array {
             'pains' => ['Room-service orders taken by phone get misheard or written on loose paper.', 'Guests ask the reception for the Wi-Fi password again and again.', 'Banquet and party bookings sit in a diary that only one person can read.'],
             'features' => [['Room & table QR codes', 'Print a QR for every room and table; orders show the room or table number.'], ['Wi-Fi and info on the menu', 'Show the Wi-Fi name and password, Instagram and directions right on the digital menu.'], ['Banquet & party bookings', 'Hall calendar with clash check, per-plate packages, advance payments and quotations.'], ['Guest recognition', 'Returning guests are recognised by mobile number with their visits and favourite dishes.']],
             'day' => 'A family checks in at noon, scans the QR on the room’s table tent and orders lunch in Gujarati. The kitchen sees “Room 204”. The same evening the manager books a 120-plate wedding dinner for next month in the banquet calendar and sends the quotation on WhatsApp.',
-            'faq' => [['Can room-service orders be added to the room bill?', 'Room orders are saved with the room number. You can bill them at checkout from POS, or settle them one by one — whichever your front office prefers.'], ['Does it work for menus in many languages?', 'Yes. The menu can be shown in up to 10 Indian and foreign languages, and guests pick the language themselves.']],
+            'faq' => [['Can room-service orders be added to the room bill?', 'Give each room its own QR (for example “Room 204”); orders show that name. You can bill them together at checkout from POS, or settle them one by one.'], ['Does it work for menus in many languages?', 'Yes. Besides English and Gujarati, dish names can be shown in Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Punjabi, Odia and French, and guests pick the language themselves.']],
         ],
         'cafe' => [
             'intro' => 'Cafés sell small tickets in large numbers, often to people who stay for an hour and order twice. {SITE} lets guests re-order from their own seat, shows your shakes and cakes with photos, and keeps happy hours and combos running by themselves.',
@@ -127,82 +127,99 @@ function seoExtraTypes(): array {
 }
 
 /**
- * Nearby-city pages (Saurashtra around Dwarka): hand-written local content.
- * intro · who · features[[title, text] x3] · season
+ * Town pages around Dwarka: hand-written local content (v1.22, fact-checked in v1.22.1).
+ * Only claims with a source or well-established general knowledge are kept — see the
+ * claims list delivered with v1.22.1. Keys: intro · who · features[[title, text]] ·
+ * season ('' = section hidden) · foods (local dishes shown in "On the menu"; [] = hidden).
  */
 function seoCityLocal(): array {
+    $lang = ['Menu in the guest’s language', 'Besides English and Gujarati, dish names can be shown in Hindi, Marathi, Bengali, Tamil and six more languages; each guest picks one.'];
+    $room = ['A QR for every room', 'Name a QR “Room 204” and orders show the room; the Wi-Fi name and password can be shown on the menu.'];
+    $kiosk = ['Busy-day counters', 'A self-order kiosk on any tablet and offline billing keep the counter going when the crowd is large or the network drops.'];
     return [
         'dwarka' => [
-            'intro' => 'Dwarka’s restaurants serve pilgrims from every corner of India, many of whom read Hindi, Marathi, Bengali or Tamil better than Gujarati. Most visitors stay a night or two, eat near the temple and leave — so the menu has to be understood at first glance.',
-            'who' => 'Bhojanalays and thali houses near Jagat Mandir, hotels and dharamshalas along the main road, tea and nasta counters, and restaurants serving Bet Dwarka and Shivrajpur beach visitors.',
-            'features' => [['Menu in the guest’s language', 'Up to 10 languages, chosen by the guest — useful when a bus from Kolkata and one from Pune arrive together.'], ['Hotel room QR', 'Room-service ordering with the room number, plus Wi-Fi details on the menu.'], ['Rush-proof counters', 'Self-order kiosk and offline billing keep the counter running on festival days.']],
-            'season' => 'Janmashtami, Holi–Phuldol and the winter holiday season bring the biggest crowds. Festival table tents and happy-hour offers can be switched on for those days only.',
+            'intro' => 'Pilgrims come to Dwarka from all over India to visit the Dwarkadhish temple, and many of them read Hindi, Marathi or Bengali more easily than Gujarati. Since February 2024, Bet Dwarka can also be reached by road over the Sudarshan Setu from Okha.',
+            'who' => 'Thali restaurants and bhojanalayas, hotels and guest houses, tea and snack counters, and cafés.',
+            'features' => [$lang, $room, $kiosk],
+            'season' => 'Janmashtami is the biggest festival at the Dwarkadhish temple, and Holi (Phuldol Utsav) also brings lakhs of devotees. Festival table tents and offers can be switched on for just those days.',
+            'foods' => [],
         ],
         'okha' => [
-            'intro' => 'Okha is the starting point for the boat to Bet Dwarka, so food here is quick: tea, nasta and simple meals for pilgrims waiting for the ferry, plus local families and port workers.',
-            'who' => 'Tea and nasta stalls near the jetty, small lodges, fish and veg restaurants serving port staff, and caterers for local functions.',
-            'features' => [['Quick counter ordering', 'Guests scan, order and pick up — handy when everyone is watching the ferry time.'], ['Offline billing', 'If the network drops at a busy moment, bills are saved on the device and synced later.'], ['Simple UPI payments', 'Show your UPI QR with the order.']],
-            'season' => 'Pilgrim traffic follows Dwarka’s festival calendar; the same Janmashtami and holiday peaks apply.',
+            'intro' => 'Okha is a port town at the mainland end of the Sudarshan Setu, the bridge to Bet Dwarka opened in February 2024, so many pilgrims pass through on their way to and from the island.',
+            'who' => 'Tea and snack counters, small restaurants, lodges and caterers.',
+            'features' => [['Quick counter ordering', 'Guests scan, order and collect — no queue at the counter.'], ['Offline billing', 'If the network drops at a busy moment, bills are saved on the device and synced later.'], ['UPI payments', 'Show your UPI QR with the order.']],
+            'season' => '',
+            'foods' => [],
         ],
         'khambhalia' => [
-            'intro' => 'Khambhalia is the district headquarters of Devbhumi Dwarka and sits on the busy Jamnagar–Dwarka road. Its restaurants feed government office staff by day, highway travellers on the way to Dwarka, and local families in the evening.',
-            'who' => 'Highway hotels and dhabas, Kathiyawadi thali restaurants, sweet and farsan shops known for local ghee preparations, and tiffin services for offices.',
-            'features' => [['Company monthly bills', 'Office lunch orders on account, one GST bill at month end.'], ['Highway-ready ordering', 'Travellers order from the table QR while the car is parked; waiter app for groups.'], ['Weight-wise sweet prices', 'Show 250 g / 500 g / 1 kg prices for sweets and farsan.']],
-            'season' => 'Travel to Dwarka peaks during Janmashtami and holidays, and wedding season brings bulk sweet orders.',
+            'intro' => 'Khambhalia is the district headquarters of Devbhumi Dwarka and sits on the Jamnagar–Dwarka road. The town is also known for its ghee.',
+            'who' => 'Highway restaurants and dhabas, thali restaurants, sweet and farsan shops, and tiffin services for offices.',
+            'features' => [['Company monthly bills', 'Office lunch orders on account, one GST bill at month end.'], ['Ordering for travellers', 'Travellers order from the table QR; waiters take group orders on their phones.'], ['Weight-wise prices', 'Show 250 g / 500 g / 1 kg prices for sweets and farsan.']],
+            'season' => '',
+            'foods' => ['ghee sweets'],
         ],
         'jamnagar' => [
-            'intro' => 'Jamnagar combines an old city of brass workshops and bandhani markets with large refinery townships and defence establishments. That means three different crowds: families in the old city, shift workers and engineers, and visitors on business.',
-            'who' => 'Kachori and ghughra shops, family restaurants around Lakhota Lake, cafés for young professionals, caterers supplying company canteens, and hotels hosting business visitors.',
-            'features' => [['Corporate accounts', 'Monthly company bills with GST for contractors and offices that order lunch every day.'], ['Multi-outlet control', 'Run two or three outlets in the city from one panel with combined sales.'], ['Evening café crowd', 'Happy hours, combos and Instagram posts for the Lakhota Lake evening crowd.']],
-            'season' => 'Navratri garba nights and the Diwali season bring late-night orders; festival offers can run for just those weeks.',
+            'intro' => 'Jamnagar is known for its brass parts industry and bandhani, and a large oil refinery lies just outside the city. That gives restaurants a mix of families, factory and refinery staff, and business visitors.',
+            'who' => 'Kachori and ghughra shops, family restaurants, cafés, caterers for offices, and hotels for business visitors.',
+            'features' => [['Company accounts', 'Monthly company bills with GST for offices and contractors that order lunch every day.'], ['Several outlets, one panel', 'Run two or three outlets from one panel with combined sales.'], ['Evening offers', 'Happy hours, combos and Instagram posts for the evening crowd around Lakhota Lake.']],
+            'season' => '',
+            'foods' => ['dry kachori', 'ghughra'],
         ],
         'rajkot' => [
-            'intro' => 'Rajkot is Saurashtra’s biggest food market, with everything from late-night ganthiya stalls to multi-outlet restaurant brands and busy cloud kitchens. Competition is high, so speed and repeat customers decide who grows.',
-            'who' => 'Kathiyawadi dining halls, café chains, pizza and fast-food outlets, cloud kitchens running several brands, sweet shops famous for penda, and large banquet halls for weddings.',
-            'features' => [['Cloud-kitchen brands', 'Several brand menus from one kitchen, each with its own link and sales report.'], ['Banquet calendar', 'Clash-free hall booking, packages and advances for the wedding season.'], ['Loyalty & WhatsApp offers', 'Points, coupons and offers that bring regulars back.']],
-            'season' => 'The wedding season and Navratri are the busiest times; the Janmashtami fair (Lok Melo) brings visitors from all over Saurashtra.',
+            'intro' => 'Rajkot is the largest city in Saurashtra and has a big, competitive food scene — from snack stalls to multi-outlet restaurants and delivery kitchens — so speed and repeat customers matter.',
+            'who' => 'Kathiyawadi dining halls, cafés, fast-food outlets, cloud kitchens, sweet and farsan shops, and banquet halls.',
+            'features' => [['Cloud-kitchen brands', 'Several brand menus from one kitchen, each with its own link and sales report.'], ['Banquet calendar', 'Clash-free hall booking, packages and advances for weddings and parties.'], ['Loyalty & WhatsApp offers', 'Points, coupons and offers that bring regulars back.']],
+            'season' => 'The Janmashtami Lok Mela at the Race Course ground draws visitors from across Saurashtra.',
+            'foods' => ['ghughra'],
         ],
         'porbandar' => [
-            'intro' => 'Porbandar welcomes visitors to Kirti Mandir and the Chowpatty sea-front, and is known for its khaja. Restaurants here serve tourists for a few hours, local families on weekends and a fishing-port economy all week.',
-            'who' => 'Chowpatty snack stalls, sweet shops selling khaja, family restaurants, hotels for tourists and business visitors, and seafood restaurants near the port.',
-            'features' => [['Visitor-friendly menu', 'Photos, prices and languages so first-time visitors order without asking.'], ['Sweet-shop billing', 'Weight-wise prices and gift boxes for khaja and other sweets.'], ['Mini website + Google', 'A website with timings, map and reviews that tourists find on Google.']],
-            'season' => 'Gandhi Jayanti (2 October) and the winter months bring the most visitors.',
+            'intro' => 'Porbandar is the birthplace of Mahatma Gandhi. Visitors come to Kirti Mandir and the Chowpatty sea-front, and the town is known for khajli.',
+            'who' => 'Snack stalls, sweet and farsan shops, family restaurants, and hotels for tourists and business visitors.',
+            'features' => [['Visitor-friendly menu', 'Photos, prices and languages so first-time visitors order without asking.'], ['Sweet-shop billing', 'Weight-wise prices and gift boxes.'], ['Mini website', 'A website with timings, map and reviews that visitors can find online.']],
+            'season' => '',
+            'foods' => ['khajli'],
         ],
         'junagadh' => [
-            'intro' => 'Junagadh is the base for Girnar, the Lili Parikrama and trips to Sasan Gir, and it is the home of Kesar mango. Restaurants see huge pilgrim crowds a few days a year and a steady flow of tourists the rest of the time.',
-            'who' => 'Thali restaurants and bhojanalays at the foot of Girnar, hotels and resorts towards Sasan Gir, mango and farsan sellers, and caterers for parikrama camps.',
-            'features' => [['Resort room ordering', 'QR in every room or cottage, orders tagged with the room.'], ['Self-order kiosk', 'Keeps the counter moving when pilgrim crowds arrive.'], ['Seasonal items', 'Switch Kesar mango specials on in season and off after.']],
-            'season' => 'The Lili Parikrama (Kartik), Shivratri fair and the mango season in May–June are the peaks.',
+            'intro' => 'Junagadh lies at the foot of Girnar and is a base for trips to Sasan Gir. It is also the home of the Kesar mango.',
+            'who' => 'Thali restaurants and bhojanalayas, hotels and resorts, mango and farsan sellers, and caterers.',
+            'features' => [$room, ['Self-order kiosk', 'Keeps the counter moving when pilgrim crowds arrive.'], ['Seasonal items', 'Switch Kesar mango specials on in season and off after.']],
+            'season' => 'The Mahashivratri fair at Bhavnath and the Lili Parikrama of Girnar in Kartik bring large crowds; the Kesar mango season runs roughly May to June.',
+            'foods' => ['Kesar mango'],
         ],
         'veraval' => [
-            'intro' => 'Veraval is a major fishing harbour, and Somnath temple is just next to it. Restaurants serve pilgrims who come for darshan and the evening light-and-sound show, as well as traders and workers from the port.',
-            'who' => 'Bhojanalays near Somnath temple, hotels and guest houses, seafood restaurants near the harbour, and tea-nasta counters.',
-            'features' => [['Languages for pilgrims', 'Menus in Hindi, Marathi and more for visitors from across India.'], ['Hotel room QR + Wi-Fi', 'Room-service ordering and Wi-Fi details on the menu.'], ['Fast counter billing', 'POS with GST, split payments and WhatsApp bills.']],
-            'season' => 'Shravan month, Mahashivratri and the Kartik Purnima fair at Somnath bring the biggest crowds.',
+            'intro' => 'Veraval is one of India’s large fishing ports, and the Somnath temple is right next to it, so restaurants serve both pilgrims and the people who work in the port and its trade.',
+            'who' => 'Bhojanalayas near Somnath, hotels and guest houses, seafood restaurants, and tea and snack counters.',
+            'features' => [$lang, $room, ['Fast counter billing', 'POS with GST, split payments and WhatsApp bills.']],
+            'season' => 'The Kartik Purnima fair at Somnath, held every year, brings large crowds.',
+            'foods' => [],
         ],
         'gondal' => [
-            'intro' => 'Gondal is a busy trading town between Rajkot and Junagadh with one of Gujarat’s large agricultural market yards. Traders, farmers and highway travellers eat out every day.',
-            'who' => 'Kathiyawadi restaurants and dining halls, highway hotels, tea and nasta shops near the market yard, and sweet and farsan shops.',
-            'features' => [['Waiter app for groups', 'Large trader groups ordered by one waiter on a phone, straight to the kitchen.'], ['Khata / credit', 'Regular customers can run a credit account and pay later.'], ['Daily WhatsApp summary', 'The day’s sale on the owner’s WhatsApp every night.']],
-            'season' => 'Harvest arrivals at the market yard and the wedding season are the busiest periods.',
+            'intro' => 'Gondal is a trading town between Rajkot and Junagadh with a busy agricultural market yard, so traders, farmers and travellers eat out every day.',
+            'who' => 'Kathiyawadi restaurants, highway hotels, tea and snack shops near the market yard, and sweet and farsan shops.',
+            'features' => [['Waiter app for groups', 'Large groups ordered by one waiter on a phone, straight to the kitchen.'], ['Khata (credit)', 'Regular customers can run a credit account and pay later.'], ['Daily WhatsApp summary', 'The day’s sale on the owner’s WhatsApp every night.']],
+            'season' => '',
+            'foods' => [],
         ],
         'jetpur' => [
-            'intro' => 'Jetpur is known across India for printed sarees and dress material, so restaurants feed factory workers, traders and buyers who come to the town on business.',
-            'who' => 'Lunch homes and tiffin services for factories, family restaurants, cafés, and hotels for visiting buyers.',
-            'features' => [['Company monthly bills', 'Factory and office lunches on account, billed once a month with GST.'], ['Scheduled orders', 'Offices book lunch for a fixed time each day.'], ['Mini website', 'A simple website with menu, timings and contact for visiting buyers.']],
-            'season' => 'Business peaks before Diwali and the wedding season, when buyers visit in large numbers.',
+            'intro' => 'Jetpur is known for its cotton sarees and its screen-printing and dyeing units, so restaurants feed workers, traders and buyers who visit on business.',
+            'who' => 'Lunch homes and tiffin services, family restaurants, cafés, and hotels for visiting buyers.',
+            'features' => [['Company monthly bills', 'Factory and office lunches on account, billed once a month with GST.'], ['Scheduled orders', 'Customers pick a delivery or pickup time slot.'], ['Mini website', 'A simple website with menu, timings and contact for visiting buyers.']],
+            'season' => '',
+            'foods' => [],
         ],
         'morbi' => [
-            'intro' => 'Morbi is India’s ceramic and wall-clock capital. Business visitors, factory owners and their teams eat out daily, and many orders are for offices rather than individuals.',
-            'who' => 'Family restaurants, business hotels, cafés, caterers and tiffin services supplying ceramic factories.',
-            'features' => [['Corporate accounts', 'Monthly GST bills for factories and offices, with employee names on each order.'], ['Business-hotel ordering', 'Room QR, Wi-Fi on the menu and guest recognition for frequent visitors.'], ['Multi-outlet reports', 'Compare outlets and see combined sales.']],
-            'season' => 'Ceramic trade fairs and the Diwali gifting season are the busiest times.',
+            'intro' => 'Morbi is a major centre of India’s ceramic tile industry and is also known for wall clocks, so many meals are for factory teams and business visitors.',
+            'who' => 'Family restaurants, business hotels, cafés, caterers and tiffin services for factories.',
+            'features' => [['Corporate accounts', 'Monthly GST bills for factories and offices, with the employee’s name on each order.'], ['Business-hotel ordering', 'Room QR, Wi-Fi on the menu and guest recognition for frequent visitors.'], ['Multi-outlet reports', 'Compare outlets and see combined sales.']],
+            'season' => '',
+            'foods' => [],
         ],
         'bhavnagar' => [
-            'intro' => 'Bhavnagar is a coastal city with a strong snack culture — ganthiya and fuljar soda are local favourites — and a large student and business population.',
-            'who' => 'Ganthiya and farsan shops, cafés near colleges, family restaurants, and caterers for weddings and functions.',
-            'features' => [['Café re-ordering', 'Students order again from their seat with the table QR.'], ['Farsan by weight', 'Weight-wise prices and quick counter billing.'], ['Event bookings', 'Per-plate catering packages with advance and balance.']],
-            'season' => 'Navratri and the wedding season are the busiest months.',
+            'intro' => 'Bhavnagar is a coastal city famous for Bhavnagari gathiya, and pav gathiya is a local favourite.',
+            'who' => 'Gathiya and farsan shops, cafés, family restaurants, and caterers for weddings and functions.',
+            'features' => [['Café re-ordering', 'Guests order again from their seat with the table QR.'], ['Farsan by weight', 'Weight-wise prices and quick counter billing.'], ['Event bookings', 'Per-plate catering packages with advance and balance.']],
+            'season' => '',
+            'foods' => ['Bhavnagari gathiya', 'pav gathiya'],
         ],
     ];
 }
@@ -210,11 +227,11 @@ function seoCityLocal(): array {
 /** Extra nearby cities (merged into seoCitySeed()). Same shape as the seed rows. */
 function seoExtraCities(): array {
     return [
-        ['Khambhalia','ખંભાળિયા','Gujarat','khambhalia',3,22.2026,69.6553,['Kathiyawadi Thali','Ghee Sweets','Ganthiya'],'the district headquarters of Devbhumi Dwarka on the Jamnagar–Dwarka highway'],
-        ['Okha','ઓખા','Gujarat','okha',3,22.4677,69.0702,['Tea & Nasta','Fish Curry','Ganthiya'],'the port town where pilgrims board the boat to Bet Dwarka'],
-        ['Veraval','વેરાવળ','Gujarat','veraval',3,20.9070,70.3680,['Seafood','Kathiyawadi Thali','Khaman'],'a major fishing harbour right next to Somnath temple'],
-        ['Gondal','ગોંડલ','Gujarat','gondal',3,21.9612,70.7939,['Kathiyawadi Thali','Ganthiya','Penda'],'a trading town with one of Saurashtra’s busiest market yards'],
-        ['Jetpur','જેતપુર','Gujarat','jetpur',3,21.7547,70.6233,['Kathiyawadi Thali','Farsan','Chai'],'the saree-printing town of Saurashtra'],
+        ['Khambhalia','ખંભાળિયા','Gujarat','khambhalia',3,22.2026,69.6553,['Ghee Sweets'],'the district headquarters of Devbhumi Dwarka on the Jamnagar–Dwarka highway'],
+        ['Okha','ઓખા','Gujarat','okha',3,22.4677,69.0702,['Tea & Nasta'],'the port town at the mainland end of the Sudarshan Setu to Bet Dwarka'],
+        ['Veraval','વેરાવળ','Gujarat','veraval',3,20.9070,70.3680,['Seafood'],'a major fishing harbour right next to Somnath temple'],
+        ['Gondal','ગોંડલ','Gujarat','gondal',3,21.9612,70.7939,['Kathiyawadi Thali'],'a trading town with a busy agricultural market yard'],
+        ['Jetpur','જેતપુર','Gujarat','jetpur',3,21.7547,70.6233,['Kathiyawadi Thali'],'known for cotton sarees and screen-printing'],
     ];
 }
 
@@ -222,12 +239,12 @@ function seoExtraCities(): array {
 function cityLocalExtraHtml(array $city, int $liveCount): string {
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
     $name = $e($city['city_name']);
-    $seed = seoCitySeedBySlug($city['slug']);
+    $foods = seoCityLocal()[$city['slug']]['foods'] ?? [];
     $site = $e(getSetting('site_name', 'AK Menu System'));
     $h = '';
-    if (!empty($seed['foods'])) {
-        $h .= "<h2>On the menu in $name</h2><p>Local favourites like <strong>" . $e(implode(', ', $seed['foods'])) . '</strong> look best with a photo and a clear price. '
-            . "Write each dish in English and ગુજરાતી, mark veg / Jain / spicy, and change a price in seconds when the market rate changes.</p>";
+    if ($foods) {
+        $h .= "<h2>On the menu in $name</h2><p>Local favourites like <strong>" . $e(implode(', ', $foods)) . '</strong> sell better with a photo and a clear price. '
+            . "Write each dish in English and ગુજરાતી, mark veg / Jain / spicy, and change a price in seconds.</p>";
     }
     $h .= "<h2>Getting started</h2><p>Create a free account, upload a photo of your current menu and the AI types it in for you. Print the QR standee, put it on the tables and you are live the same day"
         . ($liveCount > 0 ? " — like the $liveCount " . ($liveCount === 1 ? 'restaurant' : 'restaurants') . " in $name already using $site" : '') . '.</p>';

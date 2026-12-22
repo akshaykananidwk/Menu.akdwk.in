@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Appearance
         'primary_color', 'secondary_color', 'accent_color', 'theme_mode', 'font_family',
         // Contact
-        'contact_email', 'support_whatsapp',
+        'contact_email', 'support_whatsapp', 'support_call_number',
         // SMTP / e-mail
         'smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass', 'smtp_from_name',
         'smtp_from_email', 'smtp_reply_to', 'smtp_secure', 'smtp_enabled',
@@ -173,6 +173,11 @@ require __DIR__ . '/_header.php';
           <div class="col-md-6">
             <label class="form-label">Support WhatsApp</label>
             <input name="support_whatsapp" class="form-control" value="<?= e($v('support_whatsapp')) ?>">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Support call number <span class="text-muted small">(optional)</span></label>
+            <input name="support_call_number" class="form-control" value="<?= e($v('support_call_number')) ?>" placeholder="+91 98xxxxxxxx">
+            <div class="form-text">Shows a "Call us" button on the home page, landing pages and Contact page. Leave empty to hide it.</div>
           </div>
         </div>
       </div>

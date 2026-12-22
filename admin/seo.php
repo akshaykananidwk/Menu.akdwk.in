@@ -18,6 +18,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach (['google_site_verification','bing_site_verification','ga4_id','gtm_id','gads_id','gads_trial_label','gads_purchase_label','meta_pixel_id','seo_description','seo_keywords'] as $k) {
                 if (array_key_exists($k, $_POST)) { setSetting($k, trim((string)$_POST[$k])); }
             }
+            // v1.22.1 GA4 Measurement Protocol: the API secret is write-only (blank = keep the saved one).
+            $sec = trim((string)($_POST['ga4_api_secret'] ?? ''));
+            if (!empty($_POST['ga4_api_secret_clear'])) { setSetting('ga4_api_secret', ''); }
+            elseif ($sec !== '') { setSetting('ga4_api_secret', mb_substr(preg_replace('/\s+/', '', $sec), 0, 120)); }
+            if (isset($_POST['ga4_mp_no_consent'])) { setSetting('ga4_mp_no_consent', $_POST['ga4_mp_no_consent'] === 'skip' ? 'skip' : 'anon'); }
+        } elseif ($a === 'mp_test') {
+            // Validation server only: checks the payload, is NOT recorded in GA4 reports.
+            $c = trackCfg();
+            if (!$c['mp']) { $_SESSION['mp_test'] = 'Set the GA4 Measurement ID and API secret first.'; }
+            else {
+                [$code, $body, $err] = trackMpPost(['client_id' => '123456789.1700000000', 'non_personalized_ads' => true,
+                    'events' => [['name' => 'purchase', 'params' => ['transaction_id' => 'TEST-' . date('His'), 'value' => 999.0, 'tax' => 179.82, 'currency' => 'INR',
+                        'items' => [['item_id' => 'plan-test', 'item_name' => 'Test plan', 'price' => 999.0, 'quantity' => 1]], 'engagement_time_msec' => 1]]]], true);
+                $msgs = json_decode($body, true)['validationMessages'] ?? null;
+                $_SESSION['mp_test'] = $code === 200 && $msgs === []
+                    ? 'GA4 validation server: payload OK (HTTP 200, no validation messages). Note: Google does not check the API secret here — confirm real purchases in GA4 → Reports → Realtime / Monetisation.'
+                    : 'GA4 validation server: HTTP ' . $code . ($err ? ' (' . $err . ')' : '') . ($msgs ? ' — ' . json_encode($msgs) : '');
+            }
+        } elseif ($a === 'mp_resend') {
+            $id = (int)($_POST['id'] ?? 0);
+            db_query('UPDATE ' . tbl('conversions') . " SET server_status = 'pending', server_attempts = 0 WHERE id = :i AND channel = 'server' AND server_status = 'failed'", [':i' => $id]);
+            $_SESSION['mp_test'] = 'Purchase #' . $id . ': ' . trackMpSend($id);
         } elseif ($a === 'seed_cities') {
             seedSeoCitiesIfEmpty();
         } elseif ($a === 'city_toggle') {
@@ -84,6 +106,7 @@ $notfound = $get('SELECT * FROM ' . tbl('error_404_log') . ' ORDER BY hits DESC,
 $cityCount = count($cities);
 ?>
 <?php if (isset($_GET['saved'])): ?><div class="alert alert-success py-2 small">Saved.</div><?php endif; ?>
+<?php if (!empty($_SESSION['mp_test'])): ?><div class="alert alert-info py-2 small"><?= e($_SESSION['mp_test']) ?></div><?php unset($_SESSION['mp_test']); endif; ?>
 
 <ul class="nav nav-tabs mb-3">
   <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#t-set" type="button">Settings</button></li>
@@ -109,21 +132,42 @@ $cityCount = count($cities);
           <input name="gtm_id" class="form-control" value="<?= $v('gtm_id') ?>" placeholder="GTM-XXXXXX"></div>
         <div class="col-12"><div class="border rounded-3 p-3 bg-light">
           <div class="fw-semibold mb-1"><i class="bi bi-bullseye"></i> Conversion tracking — key events</div>
-          <div class="small text-muted mb-2"><b>trial_start</b> fires when a restaurant creates a free-trial account; <b>purchase</b> fires when a plan invoice is paid (online, webhook or approved here), with the plan amount before GST in INR (GST sent as tax) and the invoice number as transaction ID. In GA4 mark <code>trial_start</code> and <code>purchase</code> as key events (Admin → Events). With GTM, use the dataLayer events of the same names. No name, mobile or e-mail is sent.</div>
+          <div class="small text-muted mb-2"><b>trial_start</b> fires when a restaurant creates a free-trial account; <b>purchase</b> fires when a plan invoice is paid (online, webhook or approved here), with the plan amount before GST in INR (GST sent as tax) and the invoice number as transaction ID. In GA4 mark <code>trial_start</code> and <code>purchase</code> as key events (Admin → Events). With GTM, use the dataLayer events of the same names. Clicks on WhatsApp and call buttons send <code>whatsapp_click</code> / <code>call_click</code> (mark them as key events too if you want leads counted). All tags load only after the visitor clicks <b>Accept</b> in the cookie banner. No name, mobile or e-mail is sent.</div>
           <div class="row g-2">
             <div class="col-md-3"><label class="form-label small mb-0">Google Ads ID</label><input name="gads_id" class="form-control form-control-sm" value="<?= $v('gads_id') ?>" placeholder="AW-123456789"></div>
             <div class="col-md-3"><label class="form-label small mb-0">Ads label · trial start</label><input name="gads_trial_label" class="form-control form-control-sm" value="<?= $v('gads_trial_label') ?>" placeholder="AbC-D_efG"></div>
             <div class="col-md-3"><label class="form-label small mb-0">Ads label · purchase</label><input name="gads_purchase_label" class="form-control form-control-sm" value="<?= $v('gads_purchase_label') ?>" placeholder="HiJ-K_lmN"></div>
             <div class="col-md-3"><label class="form-label small mb-0">Meta Pixel ID</label><input name="meta_pixel_id" class="form-control form-control-sm" value="<?= $v('meta_pixel_id') ?>" placeholder="123456789012345"></div>
+            <div class="col-md-6"><label class="form-label small mb-0">GA4 Measurement Protocol API secret <span class="text-muted">(server-side purchases)</span></label>
+              <?php $hasSecret = trim((string)getSetting('ga4_api_secret', '')) !== ''; ?>
+              <input type="password" name="ga4_api_secret" class="form-control form-control-sm" autocomplete="new-password" value="" placeholder="<?= $hasSecret ? 'Saved — leave blank to keep it' : 'GA4 → Admin → Data streams → Web → Measurement Protocol API secrets' ?>">
+              <?php if ($hasSecret): ?><div class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="ga4_api_secret_clear" value="1" id="mpClr"><label class="form-check-label" for="mpClr">Remove the saved secret (purchases go back to the owner's browser)</label></div><?php endif; ?>
+              <div class="form-text">Kept on the server only; never shown again or sent to browsers. With it, every paid plan is sent to GA4 by the server right after payment — once per invoice — and not from the browser.</div></div>
+            <div class="col-md-6"><label class="form-label small mb-0">Server purchase when the owner made no cookie choice</label>
+              <select name="ga4_mp_no_consent" class="form-select form-select-sm">
+                <option value="anon" <?= getSetting('ga4_mp_no_consent', 'anon') !== 'skip' ? 'selected' : '' ?>>Send anonymously (random ID, ad consent denied)</option>
+                <option value="skip" <?= getSetting('ga4_mp_no_consent', 'anon') === 'skip' ? 'selected' : '' ?>>Do not send</option>
+              </select>
+              <div class="form-text">Accepted cookies at sign-up → sent with their GA visitor ID (joins the original visit and source). Rejected → never sent.</div></div>
           </div>
           <?php $convRows = []; try { $convRows = db_all('SELECT c.*, t.restaurant_name FROM ' . tbl('conversions') . ' c LEFT JOIN ' . tbl('tenants') . ' t ON t.id = c.tenant_id ORDER BY c.id DESC LIMIT 15'); } catch (Throwable $e) {} ?>
+          <div class="mt-2"><button type="submit" form="mpTestForm" class="btn btn-outline-secondary btn-sm"><i class="bi bi-check2-circle"></i> Test GA4 server connection</button>
+            <span class="small text-muted ms-1">Sends a sample purchase to Google's validation server (not counted in reports).</span></div>
           <?php if ($convRows): ?>
           <div class="table-responsive mt-3"><table class="table table-sm small mb-0 bg-white">
-            <thead><tr><th>When</th><th>Event</th><th>Restaurant</th><th>Transaction</th><th class="text-end">Value</th><th>Sent to browser</th></tr></thead>
-            <tbody><?php foreach ($convRows as $cr): ?><tr>
+            <thead><tr><th>When</th><th>Event</th><th>Restaurant</th><th>Transaction</th><th class="text-end">Value</th><th>Sent by</th></tr></thead>
+            <tbody><?php foreach ($convRows as $cr): $st = (string)($cr['server_status'] ?? ''); ?><tr>
               <td><?= e(date('d-m-Y H:i', strtotime($cr['created_at']))) ?></td><td><code><?= e($cr['event']) ?></code></td><td><?= e((string)$cr['restaurant_name']) ?></td>
               <td><?= e($cr['txn_id']) ?></td><td class="text-end">₹<?= e(number_format((float)$cr['value'], 2)) ?></td>
-              <td><?= $cr['fired_at'] ? '<span class="badge bg-success">' . e(date('d-m H:i', strtotime($cr['fired_at']))) . '</span>' : '<span class="badge bg-warning text-dark">waiting for owner login</span>' ?></td>
+              <td><?php if (($cr['channel'] ?? '') === 'server'): ?>
+                  <?= ['sent' => '<span class="badge bg-success">server · sent</span>', 'pending' => '<span class="badge bg-secondary">server · queued</span>', 'sending' => '<span class="badge bg-secondary">server · sending</span>',
+                       'failed' => '<span class="badge bg-danger">server · failed</span>', 'skipped' => '<span class="badge bg-light text-dark border">server · not sent (no consent)</span>'][$st] ?? e($st) ?>
+                  <?php if ($st === 'sent' && $cr['server_sent_at']): ?><span class="text-muted"><?= e(date('d-m H:i', strtotime($cr['server_sent_at']))) ?></span><?php endif; ?>
+                  <?php if ($st === 'failed'): ?><span class="text-muted" title="<?= e((string)$cr['server_error']) ?>"><?= (int)$cr['server_attempts'] ?> tries</span>
+                    <button type="submit" form="mpResendForm" name="id" value="<?= (int)$cr['id'] ?>" class="btn btn-link btn-sm p-0 ms-1">retry</button><?php endif; ?>
+                <?php else: ?>
+                  <?= $cr['fired_at'] ? '<span class="badge bg-success">browser · ' . e(date('d-m H:i', strtotime($cr['fired_at']))) . '</span>' : '<span class="badge bg-warning text-dark">browser · waiting for owner login</span>' ?>
+                <?php endif; ?></td>
             </tr><?php endforeach; ?></tbody></table></div>
           <?php endif; ?>
         </div></div>
@@ -134,6 +178,8 @@ $cityCount = count($cities);
       </div>
       <button class="btn btn-primary mt-3">Save Settings</button>
     </div></form>
+    <form method="post" id="mpTestForm" class="d-none"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="mp_test"></form>
+    <form method="post" id="mpResendForm" class="d-none"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="mp_resend"></form>
     <div class="card mt-3"><div class="card-body d-flex flex-wrap gap-2 align-items-center">
       <div class="me-auto small text-muted">IndexNow key: <code><?= e(indexNowKey()) ?></code> · sitemap: <a href="<?= e(absUrl('sitemap.xml')) ?>" target="_blank">/sitemap.xml</a> · robots: <a href="<?= e(absUrl('robots.txt')) ?>" target="_blank">/robots.txt</a></div>
       <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="rebuild">

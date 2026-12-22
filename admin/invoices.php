@@ -163,7 +163,7 @@ require __DIR__ . '/_header.php';
     <table id="invTable" class="table table-hover align-middle w-100">
       <thead><tr>
         <th>Invoice No</th><th>Restaurant</th><th>Plan</th><th>Amount</th><th>Tax</th><th>Total</th>
-        <th>Status</th><th>Paid by</th><th>Date</th><th class="text-end">Actions</th>
+        <th>Status</th><th>Paid by</th><th>Source</th><th>Date</th><th class="text-end">Actions</th>
       </tr></thead>
       <tbody>
       <?php foreach ($rows as $r): ?>
@@ -179,6 +179,7 @@ require __DIR__ . '/_header.php';
               : '<span class="badge bg-warning text-dark">Unpaid</span>' ?></td>
           <td class="small"><?= !empty($r['payment_mode']) ? e($modes[$r['payment_mode']] ?? $r['payment_mode']) : '—' ?>
             <?= (float)($r['discount'] ?? 0) > 0 ? '<br><span class="text-success">−' . e($cur . number_format((float)$r['discount'], 2)) . ' off</span>' : '' ?></td>
+          <td class="small"><?= function_exists('attrBadge') ? attrBadge($r) : '—' ?></td>
           <td class="small text-muted"><?= e(date('d-m-Y', strtotime($r['created_at']))) ?></td>
           <td class="text-end text-nowrap">
             <button class="btn btn-sm btn-outline-<?= $r['status'] === 'paid' ? 'secondary' : 'success' ?>"

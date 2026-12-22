@@ -8,6 +8,7 @@ require_once __DIR__ . '/config/config.php';
 checkMaintenance();
 // v1.21: a restaurant's own domain opens its website instead of this landing page.
 if (function_exists('siteTenantByHost') && ($siteTenant = siteTenantByHost((string)($_SERVER['HTTP_HOST'] ?? '')))) { require __DIR__ . '/site/index.php'; exit; }
+if (function_exists('attrCapture')) { attrCapture(); }   // v1.22.1 remember utm / gclid / fbclid
 $siteName  = getSetting('site_name', 'AK Menu System');
 $tagline   = getSetting('tagline', 'Digital Restaurant Menu & Ordering');
 $primary   = getSetting('primary_color', '#e63946');
@@ -15,6 +16,7 @@ $secondary = getSetting('secondary_color', '#1d3557');
 $accent    = getSetting('accent_color', '#f1a208');
 $logo      = getSetting('logo', '');
 $waSupport = formatWaNumber((string)getWaSetting('support_number', getSetting('support_whatsapp', ''))) ?? '';
+$callSupport = preg_replace('/[^0-9+]/', '', (string)getSetting('support_call_number', ''));   // v1.22.1 optional "Call us" button
 
 // Live social proof + pricing (best-effort; page must never break).
 try { $restaurantCount = (int)db_val('SELECT COUNT(*) FROM ' . tbl('tenants') . " WHERE status = 'active'"); } catch (Throwable $e) { $restaurantCount = 0; }
@@ -282,6 +284,7 @@ footer a{color:#cbd5e1}
         <div class="mt-4 d-flex gap-2 flex-wrap">
           <a href="<?= e(BASE_URL) ?>/signup.php" class="btn btn-lg btn-p"><i class="bi bi-rocket-takeoff"></i> Start 7-Day Free Trial</a>
           <a href="<?= e(BASE_URL) ?>/client/login.php" class="btn btn-lg btn-ghost">Restaurant Login</a>
+          <?php if ($callSupport): ?><a href="tel:<?= e($callSupport) ?>" class="btn btn-lg btn-ghost" data-track="hero"><i class="bi bi-telephone"></i> Call us</a><?php endif; ?>
         </div>
         <?php if ($proofs): ?>
         <div class="proof" aria-label="Restaurants using <?= e($siteName) ?>">
@@ -535,7 +538,8 @@ catch (Throwable $e) { $homeCities = []; }
         <div class="d-flex flex-column gap-2 small">
           <a href="<?= e(BASE_URL) ?>/signup.php">Create free account</a>
           <a href="<?= e(BASE_URL) ?>/client/login.php">Restaurant login</a>
-          <?php if ($waSupport): ?><a href="https://wa.me/<?= e($waSupport) ?>"><i class="bi bi-whatsapp"></i> Talk to us</a><?php endif; ?>
+          <?php if ($waSupport): ?><a href="https://wa.me/<?= e($waSupport) ?>" data-track="footer"><i class="bi bi-whatsapp"></i> Talk to us</a><?php endif; ?>
+          <?php if ($callSupport): ?><a href="tel:<?= e($callSupport) ?>" data-track="footer"><i class="bi bi-telephone"></i> Call us</a><?php endif; ?>
         </div>
       </div>
     </div>
@@ -546,6 +550,7 @@ catch (Throwable $e) { $homeCities = []; }
       <a href="<?= e(BASE_URL) ?>/refund">Cancellation &amp; Refund</a>
       <a href="<?= e(BASE_URL) ?>/shipping">Shipping &amp; Delivery</a>
       <a href="<?= e(BASE_URL) ?>/contact">Contact Us</a>
+      <?= function_exists('trackConsentLink') ? trackConsentLink() : '' ?>
     </div>
     <div class="small text-secondary text-center">
       <?= e(getSetting('footer_text', '© ' . date('Y') . ' ' . $siteName)) ?> · <?= e(POWERED_BY) ?>
@@ -553,7 +558,7 @@ catch (Throwable $e) { $homeCities = []; }
   </div>
 </footer>
 
-<?php if ($waSupport): ?><a class="fab-wa" href="https://wa.me/<?= e($waSupport) ?>" target="_blank" title="Chat on WhatsApp"><i class="bi bi-whatsapp"></i></a><?php endif; ?>
+<?php if ($waSupport): ?><a class="fab-wa" href="https://wa.me/<?= e($waSupport) ?>" target="_blank" title="Chat on WhatsApp" data-track="floating_button"><i class="bi bi-whatsapp"></i></a><?php endif; ?>
 
 <script>
 // Scroll-reveal

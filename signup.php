@@ -8,6 +8,7 @@ require_once __DIR__ . '/config/config.php';
 checkMaintenance();
 if (getSetting('allow_signup', '1') !== '1') { redirect(BASE_URL . '/client/login.php'); }
 if (isClient()) { redirect(BASE_URL . '/client/index.php'); }
+if (function_exists('attrCapture')) { attrCapture(); }   // v1.22.1 remember utm / gclid / fbclid
 
 $siteName = getSetting('site_name', 'AK Menu System');
 $primary  = getSetting('primary_color', '#e63946');

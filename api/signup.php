@@ -112,6 +112,7 @@ if ($refCode !== '') {
 
 // ---- AK Earn: report the new customer account (after the response; never blocks) --
 akEarnSignup((int)$tenantId);
+if (function_exists('attrSaveTenant')) { attrSaveTenant((int)$tenantId); }   // v1.22.1 campaign + consent on the account
 
 // ---- Handle uploaded menu files + AI extraction -----------------------------
 $aiOk = false; $aiError = ''; $catCount = 0; $itemCount = 0;

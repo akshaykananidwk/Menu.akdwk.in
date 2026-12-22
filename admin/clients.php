@@ -77,6 +77,9 @@ require __DIR__ . '/_header.php';
           <tr>
             <td>
               <div class="fw-semibold"><?= e($c['restaurant_name']) ?></div>
+              <?php if (function_exists('attrBadge') && (!empty($c['utm_source']) || !empty($c['utm_campaign']) || !empty($c['gclid']) || !empty($c['fbclid']))): ?>
+              <div class="small" title="Campaign before sign-up (utm / ad click)"><i class="bi bi-signpost-split text-muted"></i> <?= attrBadge($c) ?></div>
+              <?php endif; ?>
               <div class="small">
                 <a href="<?= e($menuUrl) ?>" target="_blank" class="text-decoration-none">
                   <i class="bi bi-box-arrow-up-right"></i> /r/<?= e($c['slug']) ?>

@@ -617,6 +617,7 @@ function planInvoice(int $tenantId, array $plan, string $status, array $opts = [
         'status'     => $status,
         'paid_on'    => $paidOn,
     ]);
+    if (function_exists('attrSaveInvoice')) { attrSaveInvoice((int)$id, $tenantId); }   // v1.22.1 campaign on the invoice
     try {
         db_insert('invoice_details', [
             'invoice_id'     => (int)$id,

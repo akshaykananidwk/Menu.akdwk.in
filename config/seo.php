@@ -113,6 +113,7 @@ function jsonldFaq(array $qa): array {
 /** Open a branded public page: doctype, head (meta + JSON-LD + CSS), nav. */
 function render_landing_head(array $meta, string $primary, string $secondary, string $site, array $jsonld = [], string $lang = 'en'): void {
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+    if (function_exists('attrCapture')) { attrCapture(); }   // v1.22.1 remember utm / gclid / fbclid
     echo "<!doctype html>\n<html lang=\"" . $e($lang) . "\">\n<head>\n";
     echo '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' . "\n";
     echo renderMeta($meta);
@@ -189,7 +190,19 @@ function render_landing_foot(string $site): void {
   <div>
     <strong>Legal</strong><br>
     <a href="<?= $e(absUrl('terms')) ?>">Terms</a> · <a href="<?= $e(absUrl('privacy')) ?>">Privacy</a> · <a href="<?= $e(absUrl('refund')) ?>">Refund</a> · <a href="<?= $e(absUrl('shipping')) ?>">Shipping</a> · <a href="<?= $e(absUrl('contact')) ?>">Contact</a>
+    <?php if (function_exists('trackConsentLink') && ($cl = trackConsentLink()) !== ''): ?> · <?= $cl ?><?php endif; ?>
   </div>
+  <?php
+  $lpWa = function_exists('formatWaNumber') ? (formatWaNumber((string)getWaSetting('support_number', getSetting('support_whatsapp', ''))) ?? '') : '';
+  $lpCall = preg_replace('/[^0-9+]/', '', (string)getSetting('support_call_number', ''));
+  if ($lpWa !== '' || $lpCall !== ''): ?>
+  <div data-track-zone="landing_footer">
+    <strong>Talk to us</strong><br>
+    <?php if ($lpWa !== ''): ?><a href="https://wa.me/<?= $e($lpWa) ?>" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a><?php endif; ?>
+    <?php if ($lpWa !== '' && $lpCall !== ''): ?> · <?php endif; ?>
+    <?php if ($lpCall !== ''): ?><a href="tel:<?= $e($lpCall) ?>"><i class="bi bi-telephone"></i> Call</a><?php endif; ?>
+  </div>
+  <?php endif; ?>
   <div style="max-width:340px">
     <strong>Popular cities</strong><br>
     <?php foreach ($topCities as $i => $c): ?><?= $i ? ' · ' : '' ?><a href="<?= $e(absUrl('digital-menu/' . $c['slug'])) ?>"><?= $e($c['city_name']) ?></a><?php endforeach; ?>
