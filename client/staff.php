@@ -34,7 +34,7 @@ $rows = db_all('SELECT s.*, (SELECT COUNT(*) FROM ' . tbl('orders') . ' o
             <tr>
               <td><strong><?= e($r['name']) ?></strong></td>
               <td><?= e($r['mobile'] ?: '-') ?></td>
-              <td><span class="badge bg-<?= $r['role'] === 'kitchen' ? 'dark' : ($r['role'] === 'reception' ? 'primary' : 'info') ?>"><?= e(ucfirst($r['role'])) ?></span></td>
+              <td><span class="badge bg-<?= $r['role'] === 'kitchen' ? 'dark' : ($r['role'] === 'reception' ? 'primary' : ($r['role'] === 'rider' ? 'success' : 'info')) ?>"><?= e(ucfirst($r['role'])) ?></span></td>
               <td><?= (int)$r['order_count'] ?></td>
               <td>
                 <span class="badge bg-<?= (int)$r['status'] === 1 ? 'success' : 'secondary' ?>">
@@ -88,6 +88,7 @@ $rows = db_all('SELECT s.*, (SELECT COUNT(*) FROM ' . tbl('orders') . ' o
           <option value="waiter">Waiter</option>
           <option value="kitchen">Kitchen</option>
           <option value="reception">Reception</option>
+          <option value="rider">Delivery rider</option>
         </select></div>
       <div class="mb-3"><label class="form-label">4-digit PIN <span id="pinReq" class="text-danger">*</span></label>
         <input name="pin" id="fPin" class="form-control" inputmode="numeric" maxlength="4" pattern="\d{4}">

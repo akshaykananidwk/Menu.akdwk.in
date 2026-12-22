@@ -481,6 +481,8 @@ const CURRENCY='<?= e($currency) ?>';
 const TABLE_TOKEN='<?= e($tableToken ?? '') ?>';
 const SLUG='<?= e($tenant['slug']) ?>';
 const COUPONS_ON=<?= $planFeat('coupons') ? 'true' : 'false' ?>; // plan feature
+const DELIVERY_ON=<?= $planFeat('delivery') ? 'true' : 'false' ?>; // own delivery / takeaway pre-order (v1.18)
+let DLINFO=null, dlCharge=0, dlLat='', dlLng='';
 let cart=[];
 let couponCode='';      // applied promo code (re-validated on every cart open)
 let couponDiscount=0;   // server-computed discount amount
@@ -557,14 +559,17 @@ function openCart(){
     </div>
     <div id="couponMsg" class="small mt-1"></div>
     <div class="totrow" id="discRow" style="display:none"><span>Discount</span><span id="discAmt" style="color:#1a7f37"></span></div>
+    <div class="totrow" id="dlChargeRow" style="display:none"><span>Delivery charge</span><span></span></div>
     <div class="totrow" id="grandRow"><span>Total</span><span id="grandTotal">${money(subtotal)}</span></div>
     <div class="mt-3">
     <input id="custName" class="fld" placeholder="<?= __('your_name') ?>">
     <input id="custMobile" class="fld" placeholder="Mobile number" inputmode="numeric" oninput="loyaltyCheck()">
     <div id="loyaltyBox" class="small"></div>
     <select id="orderType" class="fld">
-      <option value="dinein">Dine-in</option><option value="takeaway">Takeaway</option><option value="delivery">Delivery</option></select></div>`;
+      <option value="dinein">Dine-in</option><option value="takeaway">Takeaway</option><option value="delivery">Delivery</option></select>
+    <div id="dlBox"></div></div>`;
   showModal('<?= __('cart') ?>',form,placeOrder,'<?= __('place_order') ?>');
+  dlCharge=0; initOrderType();
   // Re-validate any previously applied code against the current subtotal.
   if(couponCode){ applyCoupon(true); }
   loyaltyRedeem=0; loyaltyState.on=false; loyaltyCheck();
@@ -655,7 +660,9 @@ function updateCartTotals(){
   const totalDisc=couponDiscount+(loyaltyRedeem||0);
   if(totalDisc>0){ if(dr) dr.style.display=''; if(da) da.textContent='−'+money(totalDisc); }
   else { if(dr) dr.style.display='none'; }
-  const grand=Math.max(0,subtotal-totalDisc);
+  const grand=Math.max(0,subtotal-totalDisc)+(dlCharge||0);
+  const dcr=document.getElementById('dlChargeRow');
+  if(dcr){ dcr.style.display=dlCharge>0?'':'none'; dcr.querySelector('span:last-child').textContent=money(dlCharge); }
   if(gt) gt.textContent=money(grand);
 }
 function applyCoupon(silent){
@@ -683,6 +690,7 @@ function placeOrder(){
   const payload={slug:SLUG,table_token:TABLE_TOKEN,customer_name:name,
     customer_mobile:document.getElementById('custMobile').value,order_type:document.getElementById('orderType').value,
     coupon_code:couponCode,redeem_points:(loyaltyState.on?1:0),items:cart};
+  const dlErr=dlPayload(payload); if(dlErr){ alert(dlErr); return; }
   const okb=document.getElementById('modalOk');okb.disabled=true;okb.textContent='Placing…';
   fetch('<?= e(BASE_URL) ?>/api/order.php?action=place',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
     .then(r=>r.json()).then(d=>{
@@ -691,7 +699,8 @@ function placeOrder(){
           mobile:document.getElementById('custMobile').value, at:Date.now()})); }catch(e){}
         bsModal.hide();cart=[];couponCode='';couponDiscount=0;loyaltyRedeem=0;loyaltyState.on=false;renderCart();
         showFeedback(d.data.order_id,d.data);}
-      else{alert(d.message||'Order failed');okb.disabled=false;okb.textContent='<?= __('place_order') ?>';}})
+      else{ if(d.data&&d.data.need_otp){ const ob=document.getElementById('dlOtpRow'); if(ob){ ob.style.display=''; document.getElementById('dlOtp').focus(); } }
+        alert(d.message||'Order failed');okb.disabled=false;okb.textContent='<?= __('place_order') ?>';}})
     .catch(()=>{alert('Network error');okb.disabled=false;okb.textContent='<?= __('place_order') ?>';});
 }
 function showFeedback(orderId,data){
@@ -711,6 +720,8 @@ function showFeedback(orderId,data){
     <h5 class="fw-bold mt-2"><?= __('order_placed') ?></h5>
     ${pts}
     ${payBtn}
+    ${data.scheduled_for?`<div class="mb-2" style="color:#b54708;font-weight:600">⏰ Scheduled for ${esc(new Date(data.scheduled_for.replace(' ','T')).toLocaleString('en-IN',{weekday:'short',hour:'numeric',minute:'2-digit'}))}</div>`:''}
+    ${data.track_url?`<a href="${esc(data.track_url)}" target="_blank" class="btn btn-outline-dark w-100 mb-3" style="padding:10px;font-weight:600">📍 Track your order</a>`:''}
     <p class="text-muted mb-3"><?= __('rate_experience') ?></p>
     <div class="stars-wrap" id="stars">${[1,2,3,4,5].map(s=>`<i class="bi bi-star star" data-s="${s}" onclick="rate(${s},${orderId})"></i>`).join('')}</div></div>`;
   showModal('Thank you!',html,null);
@@ -756,6 +767,77 @@ window.rate=function(stars,orderId){
     body:JSON.stringify({order_id:orderId,slug:SLUG,rating:stars})}).then(()=>{});
   if(stars>=4&&rev){setTimeout(()=>location.href=rev,700);}  // smart routing: happy → Google review
   else{setTimeout(()=>{bsModal.hide();alert('Thank you for your feedback!');},700);}
+}
+// ---- Takeaway / delivery (v1.18): address, distance charge, time slot, COD OTP ----
+function initOrderType(){
+  const sel=document.getElementById('orderType'); if(!sel) return;
+  if(TABLE_TOKEN){ sel.value='dinein'; }
+  sel.addEventListener('change',renderDl);
+  if(!DELIVERY_ON||TABLE_TOKEN){ return; }
+  if(DLINFO){ prepSel(); renderDl(); return; }
+  fetch('<?= e(BASE_URL) ?>/api/delivery.php?action=info&slug='+encodeURIComponent(SLUG)).then(r=>r.json()).then(res=>{
+    if(res&&res.status==='success'){ DLINFO=res.data; prepSel(); renderDl(); }
+  }).catch(()=>{});
+}
+function dlActive(){ const t=(document.getElementById('orderType')||{}).value; return !!(DLINFO&&!TABLE_TOKEN&&((t==='delivery'&&DLINFO.delivery)||(t==='takeaway'&&DLINFO.takeaway))); }
+function prepSel(){
+  const sel=document.getElementById('orderType'); if(!sel||!DLINFO) return;
+  if(DLINFO.delivery||DLINFO.takeaway){ if(sel.value==='dinein') sel.value=DLINFO.delivery?'delivery':'takeaway'; }
+}
+function renderDl(){
+  const box=document.getElementById('dlBox'); if(!box) return;
+  const t=document.getElementById('orderType').value;
+  dlCharge=0; updateCartTotals();
+  if(!dlActive()){ box.innerHTML=''; return; }
+  let h='';
+  if(t==='delivery'){
+    h+=`<textarea id="dlAddr" class="fld" rows="2" placeholder="Full delivery address (house no., street, area)"></textarea>
+      <input id="dlLand" class="fld" placeholder="Landmark (optional)">
+      ${DLINFO.has_location?`<button type="button" class="btn btn-sm btn-outline-dark w-100 mb-2" onclick="dlLocate()">📍 Use my current location (for exact charge)</button>`:''}
+      <div id="dlMsg" class="small mb-2" style="color:#475467">${DLINFO.min_order>0?'Minimum order '+money(DLINFO.min_order)+'. ':''}${DLINFO.free_above>0?'Free delivery above '+money(DLINFO.free_above)+'.':''}</div>
+      <div id="dlOtpRow" style="display:${DLINFO.cod_otp?'':'none'}"><div class="d-flex gap-2"><input id="dlOtp" class="fld mb-0" inputmode="numeric" maxlength="6" placeholder="WhatsApp OTP" style="flex:1">
+        <button type="button" class="btn btn-sm btn-outline-success" id="dlOtpBtn" onclick="dlSendOtp()">Send OTP</button></div>
+        <div class="small mt-1 mb-2" style="color:#8a90a2">Cash on delivery needs a one-time code on your WhatsApp.</div></div>`;
+  }
+  if((DLINFO.slots||[]).length){
+    h+=`<select id="dlWhen" class="fld"><option value="">${t==='delivery'?'Deliver':'Pickup'}: as soon as possible</option>${DLINFO.slots.map(s=>`<option value="${esc(s.value)}">${esc(s.label)}</option>`).join('')}</select>`;
+  }
+  box.innerHTML=h;
+  if(t==='delivery') dlQuote();
+}
+function dlLocate(){
+  if(!navigator.geolocation){ alert('Location is not supported on this phone.'); return; }
+  const m=document.getElementById('dlMsg'); if(m) m.textContent='Getting your location…';
+  navigator.geolocation.getCurrentPosition(p=>{ dlLat=p.coords.latitude.toFixed(6); dlLng=p.coords.longitude.toFixed(6); dlQuote(); },
+    ()=>{ if(m) m.textContent='Could not get location — please type your full address.'; },{enableHighAccuracy:true,timeout:15000});
+}
+function dlQuote(){
+  const m=document.getElementById('dlMsg');
+  fetch('<?= e(BASE_URL) ?>/api/delivery.php?action=quote&slug='+encodeURIComponent(SLUG)+'&subtotal='+cartSubtotal()+'&lat='+dlLat+'&lng='+dlLng).then(r=>r.json()).then(res=>{
+    const d=res.data||{};
+    dlCharge=res.status==='success'?(+d.charge||0):0; updateCartTotals();
+    if(m){ m.style.color=res.status==='success'?'#1a7f37':'#e23744'; m.textContent=(res.message||'')+(d.km?' · about '+d.km+' km':''); }
+  }).catch(()=>{});
+}
+function dlSendOtp(){
+  const mob=(document.getElementById('custMobile').value||'').replace(/\D/g,'').slice(-10);
+  if(mob.length<10){ alert('Enter your 10-digit mobile number first.'); document.getElementById('custMobile').focus(); return; }
+  const b=document.getElementById('dlOtpBtn'); b.disabled=true;
+  fetch('<?= e(BASE_URL) ?>/api/delivery.php?action=send_otp',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({slug:SLUG,mobile:mob})})
+    .then(r=>r.json()).then(res=>{ alert(res.message||''); setTimeout(()=>{b.disabled=false;},30000); }).catch(()=>{ b.disabled=false; });
+}
+/** Adds delivery / schedule fields to the order. Returns an error text or ''. */
+function dlPayload(p){
+  if(!dlActive()) return '';
+  const t=document.getElementById('orderType').value, when=document.getElementById('dlWhen');
+  if(when&&when.value) p.schedule=when.value;
+  if(t!=='delivery') return '';
+  const a=(document.getElementById('dlAddr').value||'').trim();
+  if(a.length<8){ document.getElementById('dlAddr').focus(); return 'Please enter your full delivery address.'; }
+  if((document.getElementById('custMobile').value||'').replace(/\D/g,'').length<10){ document.getElementById('custMobile').focus(); return 'Please enter your mobile number for delivery.'; }
+  p.delivery={address:a,landmark:document.getElementById('dlLand').value,lat:dlLat,lng:dlLng};
+  const o=document.getElementById('dlOtp'); if(o&&o.value) p.otp=o.value.trim();
+  return '';
 }
 maybeShowReorder();
 <?php endif; ?>

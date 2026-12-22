@@ -11,13 +11,13 @@ require_once dirname(__DIR__) . '/waiter/_staff_auth.php';
 // Already signed in → jump straight to the right screen.
 if (isStaff()) {
     $r = $_SESSION['staff_role'] ?? 'waiter';
-    $map = ['waiter' => '/waiter/index.php', 'kitchen' => '/kitchen/index.php', 'reception' => '/reception/index.php'];
+    $map = ['waiter' => '/waiter/index.php', 'kitchen' => '/kitchen/index.php', 'reception' => '/reception/index.php', 'rider' => '/rider/index.php'];
     redirect(BASE_URL . ($map[$r] ?? '/waiter/index.php'));
 }
 
 $error = '';
 $postedRole = $_POST['role'] ?? ($_GET['role'] ?? '');
-if (!in_array($postedRole, ['waiter', 'kitchen', 'reception'], true)) { $postedRole = ''; }
+if (!in_array($postedRole, ['waiter', 'kitchen', 'reception', 'rider'], true)) { $postedRole = ''; }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postedRole !== '') {
     // staffLoginHandler validates CSRF, resolves the tenant by property code,
@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postedRole !== '') {
   .logo{font-size:1.5rem;font-weight:800;letter-spacing:.5px;margin-bottom:6px}
   .logo i{color:#60a5fa}
   .sub{opacity:.7;margin-bottom:28px;text-align:center}
-  .roles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;width:100%}
+  .roles{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
   @media(max-width:540px){.roles{grid-template-columns:1fr;gap:12px}}
   .role{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:26px 14px;text-align:center;
     cursor:pointer;transition:.15s;color:inherit}
@@ -82,6 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postedRole !== '') {
     <button class="role" onclick="pick('waiter')"><i class="bi bi-person-badge"></i><b>Waiter</b><span>Take orders</span></button>
     <button class="role" onclick="pick('kitchen')"><i class="bi bi-fire"></i><b>Kitchen</b><span>KOT display</span></button>
     <button class="role" onclick="pick('reception')"><i class="bi bi-clipboard2-check"></i><b>Reception</b><span>Run the floor</span></button>
+    <button class="role" onclick="pick('rider')"><i class="bi bi-scooter"></i><b>Delivery</b><span>Rider app</span></button>
   </div>
 
   <!-- STEP 2: login -->
@@ -106,7 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postedRole !== '') {
 <div class="foot">Add to Home Screen to use it like an app · works offline for the login screen</div>
 
 <script>
-const ROLE = {waiter:['bi-person-badge','Waiter'],kitchen:['bi-fire','Kitchen'],reception:['bi-clipboard2-check','Reception']};
+const ROLE = {waiter:['bi-person-badge','Waiter'],kitchen:['bi-fire','Kitchen'],reception:['bi-clipboard2-check','Reception'],rider:['bi-scooter','Delivery']};
 function pick(r){
   document.getElementById('roleField').value=r;
   document.getElementById('roleIcon').className='bi '+ROLE[r][0];

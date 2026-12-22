@@ -308,6 +308,14 @@ function planFeatureRegistry(): array {
         'call_waiter'     => ['label' => 'Call Waiter / Bill Request',     'group' => 'Ordering',   'default' => true],
         'reservations'    => ['label' => 'Table Reservations',             'group' => 'Ordering',   'default' => true],
         'payment_gateway' => ['label' => 'Online Payment (Razorpay)',      'group' => 'Ordering',   'default' => false],
+        // Billing, stock & delivery (v1.18)
+        'pos'             => ['label' => 'POS Billing Counter',             'group' => 'Billing & Stock', 'default' => true],
+        'khata'           => ['label' => 'Khata / Credit Book',             'group' => 'Billing & Stock', 'default' => true],
+        'day_close'       => ['label' => 'Day Close / Cash Tally',          'group' => 'Billing & Stock', 'default' => true],
+        'aggregators'     => ['label' => 'Zomato / Swiggy Order Entry',     'group' => 'Billing & Stock', 'default' => true],
+        'inventory'       => ['label' => 'Inventory & Recipe Costing',      'group' => 'Billing & Stock', 'default' => true],
+        'kitchen_tools'   => ['label' => 'Kitchen Stations & Prep Reports', 'group' => 'Billing & Stock', 'default' => true],
+        'delivery'        => ['label' => 'Own Delivery & Takeaway Ordering','group' => 'Billing & Stock', 'default' => true],
         // Customers & marketing
         'coupons'         => ['label' => 'Discount Coupons',               'group' => 'Customers',  'default' => true],
         'loyalty'         => ['label' => 'Loyalty Points',                 'group' => 'Customers',  'default' => true],

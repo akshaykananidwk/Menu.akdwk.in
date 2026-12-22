@@ -157,11 +157,14 @@ $cfg = json_encode([
   'mobile'   => $tenant['mobile'],
   'tid'      => (int)$tenant['id'],
   'autoPrint'=> planHasFeature((int)$tenant['id'], 'auto_print'),
+  'posBill'  => planHasFeature((int)$tenant['id'], 'pos'),
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 $kotJs = e(assetUrl('assets/js/kot-print.js'));
+$billJs = e(assetUrl('assets/js/bill-print.js'));
 ?>
 <?php $pageScript = <<<HTML
 <script src="{$kotJs}"></script>
+<script src="{$billJs}"></script>
 <script>
 const CFG = {$cfg};
 AKKot.init({tenant: CFG.tid, name: CFG.name, allowed: CFG.autoPrint, autoEl: document.getElementById('autoPrint'),
@@ -431,7 +434,12 @@ function printKOT(id){
   const o = findOrder(id); if(!o) return;
   AKKot.print(o); // same thermal layout + silent print as the auto-print
 }
+// Thermal bill with GST split, FSSAI, round-off and UPI QR (POS plans); simple bill otherwise.
 function printBill(id){
+  if(CFG.posBill && window.AKBill){ AKBill.print(id, ()=>printBillSimple(id)); return; }
+  printBillSimple(id);
+}
+function printBillSimple(id){
   const o = findOrder(id); if(!o) return;
   let rows = (o.items||[]).map(i=>`<tr><td>\${esc(i.item_name)}\${i.variant_label?' ('+esc(i.variant_label)+')':''}</td>`+
     `<td class="c">\${i.qty}</td><td class="r">\${money(i.total)}</td></tr>`).join('');

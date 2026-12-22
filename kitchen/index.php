@@ -40,6 +40,9 @@ body{margin:0}
 <div class="kot-top">
   <div><i class="bi bi-fire text-danger"></i> <strong><?= e($tenant['restaurant_name'] ?? 'Kitchen') ?></strong> — KOT Display</div>
   <div class="d-flex align-items-center gap-3">
+    <select id="stationSel" class="form-select form-select-sm bg-dark text-white border-secondary" style="width:auto;display:none" title="Show only this station's items">
+      <option value="0">All stations</option>
+    </select>
     <div class="form-check form-switch text-white mb-0" title="Print a KOT automatically for every new order">
       <input class="form-check-input" type="checkbox" id="autoPrint">
       <label class="form-check-label small" for="autoPrint"><i class="bi bi-printer"></i> Auto-print KOT</label>
@@ -70,6 +73,23 @@ let lastMaxId=0, firstLoad=true, kotOrders={};
 AKKot.init({tenant: <?= (int)$tid ?>, allowed: <?= planHasFeature((int)$tid, 'auto_print') ? 'true' : 'false' ?>, name: <?= json_encode((string)($tenant['restaurant_name'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
   autoEl: document.getElementById('autoPrint'), widthEl: document.getElementById('kotWidth'), testEl: document.getElementById('kotTest')});
 window.reprint=function(id){ if(kotOrders[id]) AKKot.print(kotOrders[id]); };
+
+// ---- Kitchen stations: each screen can show / print only its own items ----
+let STATION=+(localStorage.getItem('akStation_<?= (int)$tid ?>')||0);
+const stSel=document.getElementById('stationSel');
+fetch(B+'/api/kitchen_tools.php?action=stations',{headers:{'X-Requested-With':'XMLHttpRequest'}}).then(r=>r.json()).then(res=>{
+  const list=(res&&res.data&&res.data.stations)||[];
+  if(!list.length){ STATION=0; return; }
+  list.forEach(s=>{ const o=document.createElement('option'); o.value=s.id; o.textContent=s.name; stSel.appendChild(o); });
+  if(!list.some(s=>+s.id===STATION)) STATION=0;
+  stSel.value=String(STATION); stSel.style.display='';
+}).catch(()=>{});
+stSel.addEventListener('change',()=>{ STATION=+stSel.value; localStorage.setItem('akStation_<?= (int)$tid ?>',STATION); firstLoad=true; poll(); });
+/** Keep only this station's lines (items with no station show everywhere). */
+function forStation(orders){
+  if(!STATION) return orders;
+  return orders.map(o=>Object.assign({},o,{items:(o.items||[]).filter(i=>!+i.station_id||+i.station_id===STATION)})).filter(o=>o.items.length);
+}
 
 // ---- Sound + Hindi voice alert ----
 let audioCtx=null;
@@ -114,7 +134,9 @@ function cardHtml(o){
   return `<div class="kot-card ${late?'late':''}">
     <div class="d-flex justify-content-between align-items-start mb-2">
       <div><h5>${o.table_no?('Table '+esc(o.table_no)):esc(o.order_type)}</h5>
-        <small class="text-secondary">#${esc(o.order_no)} · ${esc(o.status)}</small></div>
+        <small class="text-secondary">#${esc(o.order_no)} · ${esc(o.status)}</small>
+        ${o.meta&&o.meta.scheduled_for?`<div><span class="badge bg-warning text-dark"><i class="bi bi-alarm"></i> For ${esc(o.meta.scheduled_for.slice(5,16))}</span></div>`:''}
+        ${o.meta&&o.meta.source&&['zomato','swiggy'].includes(o.meta.source)?`<div><span class="badge bg-danger">${esc(o.meta.source.toUpperCase())}</span></div>`:''}</div>
       <div class="kot-time ${late?'text-danger fw-bold':'text-secondary'}"><i class="bi bi-clock"></i> ${fmt(o.created_at)}</div>
     </div>
     ${items}
@@ -127,7 +149,7 @@ function poll(){
   fetch(B+'/api/order.php?action=list&status=new,accepted,preparing',{headers:{'X-Requested-With':'XMLHttpRequest'}})
     .then(r=>r.json()).then(res=>{
       if(!res||res.status!=='success') return;
-      const orders=(res.data.orders||[]).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+      const orders=forStation(res.data.orders||[]).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
       const maxId=orders.reduce((m,o)=>Math.max(m,+o.id),0);
       if(!firstLoad && maxId>lastMaxId && document.getElementById('soundToggle').checked){
         orderAlert();

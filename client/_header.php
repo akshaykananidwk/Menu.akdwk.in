@@ -70,6 +70,13 @@ $canOrder = $tenant['ordering_mode'] !== 'view_only';
       <?= cnav('payments',$activeNav,'/client/payments.php','bi-credit-card','Online Payment',$canOrder) ?>
       <?= cnav('reports',$activeNav,'/client/reports.php','bi-graph-up','Reports',$canOrder) ?>
       <?= cnav('insights',$activeNav,'/client/insights.php','bi-lightbulb','AI Advisor',$canOrder) ?>
+      <div class="nav-section">Billing &amp; Stock</div>
+      <?= cnav('pos',$activeNav,'/client/pos.php','bi-calculator','POS Billing') ?>
+      <?= cnav('delivery',$activeNav,'/client/delivery.php','bi-scooter','Delivery & Takeaway') ?>
+      <?= cnav('khata',$activeNav,'/client/khata.php','bi-journal-text','Khata (Credit)') ?>
+      <?= cnav('dayclose',$activeNav,'/client/dayclose.php','bi-cash-stack','Day Close') ?>
+      <?= cnav('inventory',$activeNav,'/client/inventory.php','bi-box-seam','Inventory') ?>
+      <?= cnav('kitchen_tools',$activeNav,'/client/kitchen_tools.php','bi-fire','Kitchen Stations') ?>
       <div class="nav-section">Account</div>
       <?= cnav('plans',$activeNav,'/client/plans.php','bi-gem','Plans & Billing') ?>
       <?= cnav('referrals',$activeNav,'/client/referrals.php','bi-gift','Refer & Earn') ?>

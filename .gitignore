@@ -11,6 +11,7 @@ uploads/items/*
 uploads/menus/*
 uploads/qr/*
 uploads/standee/*
+uploads/bills/*
 !uploads/**/.gitkeep
 
 # Backups / update workspace / cache

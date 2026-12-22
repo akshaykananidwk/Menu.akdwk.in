@@ -183,6 +183,42 @@ try {
 
             $total = round($subtotal + $tax + $service - $discount - $loyaltyDiscount, 2);
             if ($total < 0) { $total = 0.0; }
+
+            // --- Delivery / pre-order (v1.18): charge, area check, time slot, COD OTP. ---
+            $metaExtra = [];
+            $scheduleIn = trim((string)($body['schedule'] ?? ''));
+            // Only when the restaurant switched on Delivery (v1.18); otherwise the old flow is unchanged.
+            $dcfg = deliveryConfig($tid);
+            if ($orderType === 'delivery' && !$table && $dcfg['enabled'] && planHasFeature($tid, 'delivery')) {
+                $dl = is_array($body['delivery'] ?? null) ? $body['delivery'] : [];
+                $addr = mb_substr(trim((string)($dl['address'] ?? '')), 0, 255);
+                if (mb_strlen($addr) < 8) { jsonError('Please enter your full delivery address.'); }
+                if (!preg_match('/^[6-9]\d{9}$/', substr($custMobile, -10))) { jsonError('Please enter a valid 10-digit mobile number for delivery.'); }
+                $dlat = isset($dl['lat']) && $dl['lat'] !== '' ? (float)$dl['lat'] : null;
+                $dlng = isset($dl['lng']) && $dl['lng'] !== '' ? (float)$dl['lng'] : null;
+                $quote = deliveryQuote($tid, $dlat, $dlng, $subtotal);
+                if (!$quote['ok']) { jsonError($quote['message']); }
+                $total = round($total + $quote['charge'], 2);
+                // Cash on delivery: optional OTP on the customer's WhatsApp, optional limit.
+                $payCapD = tenantPaymentConfig($tid);
+                $onlineOk = $payCapD['razorpay_enabled'];
+                if (!$dcfg['cod'] && !$onlineOk) { jsonError('Delivery orders need online payment, which is not set up yet. Please choose takeaway.'); }
+                $isCod = $dcfg['cod'] && !($dcfg['cod_limit'] > 0 && $total > $dcfg['cod_limit']);
+                if (!$isCod && !$onlineOk) { jsonError('Cash on delivery is allowed only up to ' . money($dcfg['cod_limit']) . '. Please reduce the order or choose takeaway.'); }
+                if ($isCod && $dcfg['cod_otp'] && !verifyOtp(substr($custMobile, -10), trim((string)($body['otp'] ?? '')), 'cod')) {
+                    jsonError('Please enter the 6-digit code sent to your WhatsApp to confirm this order.', 400, ['need_otp' => true]);
+                }
+                $metaExtra = ['address' => $addr, 'landmark' => mb_substr(trim((string)($dl['landmark'] ?? '')), 0, 160) ?: null,
+                              'lat' => $dlat, 'lng' => $dlng, 'distance_km' => $quote['km'], 'delivery_charge' => $quote['charge'],
+                              'delivery_status' => 'pending', 'cod' => $isCod ? 1 : 0];
+            }
+            if ($scheduleIn !== '' && in_array($orderType, ['delivery', 'takeaway'], true) && !$table && ($dcfg['enabled'] || $dcfg['takeaway'])) {
+                $okSlots = array_column(deliverySlots($tid), 'value');
+                if (!in_array($scheduleIn, $okSlots, true)) { jsonError('That time slot is no longer available. Please choose another time.'); }
+                $metaExtra['scheduled_for'] = $scheduleIn . ':00';
+            }
+            [$total, $roundOff] = applyRoundOff($tid, $total);
+            if ($roundOff != 0) { $metaExtra['round_off'] = $roundOff; }
             // Store coupon + loyalty together in the orders.discount column.
             $discount = round($discount + $loyaltyDiscount, 2);
 
@@ -209,6 +245,12 @@ try {
             foreach ($lines as $ln) {
                 $ln['order_id'] = $orderId;
                 db_insert('order_items', $ln);
+            }
+            // v1.18: meta (source, delivery, schedule), status log, stock consumption.
+            orderAfterCreate((int)$orderId, $tid, $byStaff ? 'waiter' : 'qr', $metaExtra);
+            if ($metaExtra && !empty($metaExtra['delivery_status']) && !empty($metaExtra['delivery_charge'])) {
+                // keep the delivery charge visible on the bill
+                db_update('orders', ['notes' => 'Delivery charge ' . money($metaExtra['delivery_charge'])], ['id' => $orderId]);
             }
             // Consume one coupon use atomically (only when actually applied).
             if ($usedCoupon) {
@@ -260,6 +302,8 @@ try {
                 'points_earned'  => $pointsEarned,
                 'points_used'    => $pointsUsed,
                 'points_balance' => $pointsBalance,
+                'track_url'      => orderTrackUrl((int)$orderId, $tid),
+                'scheduled_for'  => $metaExtra['scheduled_for'] ?? null,
             ]);
             break;
         }
@@ -345,16 +389,34 @@ try {
                               ORDER BY o.id DESC LIMIT ' . (int)$limit, $params);
 
             // All items in ONE query (was one query per order on every 5-second poll).
-            $byOrder = [];
+            $byOrder = []; $ids = [];
             if ($orders) {
                 $ids = array_map(fn($o) => (int)$o['id'], $orders);
-                foreach (db_all('SELECT order_id, item_name, variant_label, addons_json, qty, price, total, notes
+                foreach (db_all('SELECT order_id, item_id, item_name, variant_label, addons_json, qty, price, total, notes
                                  FROM ' . tbl('order_items') . ' WHERE order_id IN (' . implode(',', $ids) . ') ORDER BY id') as $it) {
                     $oid = (int)$it['order_id']; unset($it['order_id']);
                     $byOrder[$oid][] = $it;
                 }
             }
             foreach ($orders as &$o) { $o['items'] = $byOrder[(int)$o['id']] ?? []; }
+            unset($o);
+            // v1.18: kitchen station per line + delivery / pre-order details.
+            $stMap = stationMapForItems($tid);
+            $metaBy = [];
+            if ($ids) {
+                try {
+                    foreach (db_all('SELECT order_id, source, scheduled_for, address, landmark, delivery_status, delivery_charge, round_off, nc, track_token FROM ' . tbl('order_meta') . ' WHERE order_id IN (' . implode(',', $ids) . ')') as $mr) { $metaBy[(int)$mr['order_id']] = $mr; }
+                } catch (Throwable $e) {}
+            }
+            foreach ($orders as &$o) {
+                foreach ($o['items'] as &$it) {
+                    $it['station_id'] = $stMap[(int)$it['item_id']] ?? 0;
+                    // POS item-discount tag is for the bill only, not the kitchen.
+                    if (!empty($it['notes'])) { $it['notes'] = trim(preg_replace('/\s*\[-[\d.]+%\]$/', '', (string)$it['notes'])) ?: null; }
+                }
+                unset($it);
+                $o['meta'] = $metaBy[(int)$o['id']] ?? null;
+            }
             unset($o);
             jsonSuccess('', ['orders' => $orders]);
             break;
@@ -379,6 +441,7 @@ try {
             if (!$order) { jsonError('Order not found.', 404); }
 
             db_update('orders', ['status' => $newStatus, 'updated_at' => date('Y-m-d H:i:s')], ['id' => $orderId]);
+            if ($newStatus !== $order['status']) { orderAfterStatus($orderId, $tid, $newStatus); }
 
             // Free the table once the order is fully done.
             if (in_array($newStatus, ['completed', 'cancelled'], true) && $order['table_id']) {
@@ -439,6 +502,7 @@ try {
                 'status'         => $newStatus,
                 'updated_at'     => date('Y-m-d H:i:s'),
             ], ['id' => $orderId]);
+            if ($newStatus !== $order['status']) { orderAfterStatus($orderId, $tid, $newStatus); }
 
             // Free the table once the order is completed.
             if ($newStatus === 'completed' && $order['table_id']) {
