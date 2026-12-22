@@ -152,11 +152,11 @@ function seoCityLocal(): array {
             'foods' => [],
         ],
         'khambhalia' => [
-            'intro' => 'Khambhalia is the district headquarters of Devbhumi Dwarka and sits on the Jamnagar–Dwarka road. The town is also known for its ghee.',
+            'intro' => 'Khambhalia is the district headquarters of Devbhumi Dwarka and sits on the Jamnagar–Dwarka road.',
             'who' => 'Highway restaurants and dhabas, thali restaurants, sweet and farsan shops, and tiffin services for offices.',
             'features' => [['Company monthly bills', 'Office lunch orders on account, one GST bill at month end.'], ['Ordering for travellers', 'Travellers order from the table QR; waiters take group orders on their phones.'], ['Weight-wise prices', 'Show 250 g / 500 g / 1 kg prices for sweets and farsan.']],
             'season' => '',
-            'foods' => ['ghee sweets'],
+            'foods' => [],
         ],
         'jamnagar' => [
             'intro' => 'Jamnagar is known for its brass parts industry and bandhani, and a large oil refinery lies just outside the city. That gives restaurants a mix of families, factory and refinery staff, and business visitors.',
@@ -173,11 +173,11 @@ function seoCityLocal(): array {
             'foods' => ['ghughra'],
         ],
         'porbandar' => [
-            'intro' => 'Porbandar is the birthplace of Mahatma Gandhi. Visitors come to Kirti Mandir and the Chowpatty sea-front, and the town is known for khajli.',
+            'intro' => 'Porbandar is the birthplace of Mahatma Gandhi. Visitors come to Kirti Mandir and the Chowpatty sea-front.',
             'who' => 'Snack stalls, sweet and farsan shops, family restaurants, and hotels for tourists and business visitors.',
             'features' => [['Visitor-friendly menu', 'Photos, prices and languages so first-time visitors order without asking.'], ['Sweet-shop billing', 'Weight-wise prices and gift boxes.'], ['Mini website', 'A website with timings, map and reviews that visitors can find online.']],
             'season' => '',
-            'foods' => ['khajli'],
+            'foods' => [],
         ],
         'junagadh' => [
             'intro' => 'Junagadh lies at the foot of Girnar and is a base for trips to Sasan Gir. It is also the home of the Kesar mango.',
@@ -208,7 +208,7 @@ function seoCityLocal(): array {
             'foods' => [],
         ],
         'morbi' => [
-            'intro' => 'Morbi is a major centre of India’s ceramic tile industry and is also known for wall clocks, so many meals are for factory teams and business visitors.',
+            'intro' => 'Restaurants in Morbi serve families, office and factory teams, and visitors who come on business — each wants to order quickly and pay without waiting.',
             'who' => 'Family restaurants, business hotels, cafés, caterers and tiffin services for factories.',
             'features' => [['Corporate accounts', 'Monthly GST bills for factories and offices, with the employee’s name on each order.'], ['Business-hotel ordering', 'Room QR, Wi-Fi on the menu and guest recognition for frequent visitors.'], ['Multi-outlet reports', 'Compare outlets and see combined sales.']],
             'season' => '',
@@ -227,7 +227,7 @@ function seoCityLocal(): array {
 /** Extra nearby cities (merged into seoCitySeed()). Same shape as the seed rows. */
 function seoExtraCities(): array {
     return [
-        ['Khambhalia','ખંભાળિયા','Gujarat','khambhalia',3,22.2026,69.6553,['Ghee Sweets'],'the district headquarters of Devbhumi Dwarka on the Jamnagar–Dwarka highway'],
+        ['Khambhalia','ખંભાળિયા','Gujarat','khambhalia',3,22.2026,69.6553,['Kathiyawadi Thali'],'the district headquarters of Devbhumi Dwarka on the Jamnagar–Dwarka highway'],
         ['Okha','ઓખા','Gujarat','okha',3,22.4677,69.0702,['Tea & Nasta'],'the port town at the mainland end of the Sudarshan Setu to Bet Dwarka'],
         ['Veraval','વેરાવળ','Gujarat','veraval',3,20.9070,70.3680,['Seafood'],'a major fishing harbour right next to Somnath temple'],
         ['Gondal','ગોંડલ','Gujarat','gondal',3,21.9612,70.7939,['Kathiyawadi Thali'],'a trading town with a busy agricultural market yard'],

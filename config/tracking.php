@@ -24,6 +24,7 @@
  */
 
 if (!defined('AK_GA4_MP_URL')) { define('AK_GA4_MP_URL', 'https://www.google-analytics.com/mp/collect'); }
+if (!defined('AK_META_GRAPH_URL')) { define('AK_META_GRAPH_URL', 'https://graph.facebook.com'); }
 
 /** Configured IDs (empty string = off). */
 function trackCfg(): array {
@@ -34,11 +35,15 @@ function trackCfg(): array {
         'gtm'        => preg_match('/^GTM-[A-Z0-9]{4,12}$/i', $g('gtm_id')) ? strtoupper($g('gtm_id')) : '',
         'ads'        => preg_match('/^AW-\d{6,14}$/i', $g('gads_id')) ? strtoupper($g('gads_id')) : '',
         'ads_trial'  => preg_replace('/[^A-Za-z0-9_\-]/', '', $g('gads_trial_label')),
-        'ads_buy'    => preg_replace('/[^A-Za-z0-9_\-]/', '', $g('gads_purchase_label')),
+        // v1.22.2: purchases reach Google Ads only through the imported GA4 `purchase` conversion,
+        // so no direct Ads purchase conversion is ever fired (the old label setting is ignored).
+        'ads_buy'    => '',
         'meta'       => preg_match('/^\d{8,20}$/', $g('meta_pixel_id')) ? $g('meta_pixel_id') : '',
         // Server-side purchase needs the GA4 ID + its Measurement Protocol API secret (never sent to browsers).
         'mp'         => $ga4 !== '' && $g('ga4_api_secret') !== '',
-        'mp_anon'    => $g('ga4_mp_no_consent') !== 'skip',   // default: send anonymously when no choice was recorded
+        'mp_anon'    => $g('ga4_mp_no_consent') === 'anon',   // v1.22.2 default: do NOT send when the owner made no cookie choice
+        // Meta Conversions API: Pixel ID + access token (server only, never sent to browsers).
+        'capi'       => preg_match('/^\d{8,20}$/', $g('meta_pixel_id')) && $g('meta_capi_token') !== '',
     ];
 }
 
@@ -90,10 +95,10 @@ function load(){if(loaded)return;loaded=true;
 function send(ev,p){p=p||{};var cur=p.currency||'INR',val=+p.value||0,g=typeof w.gtag==='function',f=typeof w.fbq==='function';
  if(ev==='purchase'||ev==='trial_start'){
   var it=[{item_id:p.plan_id?('plan-'+p.plan_id):'plan',item_name:p.plan||'Plan',price:val,quantity:1}];
-  if(ev==='purchase'){w.dataLayer.push({ecommerce:null});w.dataLayer.push({event:'purchase',ecommerce:{transaction_id:p.transaction_id,value:val,tax:+p.tax||0,currency:cur,items:it}});if(g){w.gtag('event','purchase',{transaction_id:p.transaction_id,value:val,tax:+p.tax||0,currency:cur,items:it});}}
+  if(ev==='purchase'){if(!p.skip_ga){w.dataLayer.push({ecommerce:null});w.dataLayer.push({event:'purchase',ecommerce:{transaction_id:p.transaction_id,value:val,tax:+p.tax||0,currency:cur,items:it}});if(g){w.gtag('event','purchase',{transaction_id:p.transaction_id,value:val,tax:+p.tax||0,currency:cur,items:it});}}}
   else{w.dataLayer.push({event:ev,value:val,currency:cur,method:p.method||'website'});if(g){w.gtag('event',ev,{value:val,currency:cur,method:p.method||'website'});w.gtag('event','sign_up',{method:'free_trial'});}}
-  var lbl=ev==='purchase'?C.ads_buy:C.ads_trial;if(g&&C.ads&&lbl){w.gtag('event','conversion',{send_to:C.ads+'/'+lbl,value:val,currency:cur,transaction_id:p.transaction_id||''});}
-  if(f){if(ev==='purchase'){w.fbq('track','Purchase',{value:val,currency:cur},{eventID:p.transaction_id||''});}else{w.fbq('track','StartTrial',{value:0,currency:cur,predicted_ltv:0},{eventID:p.transaction_id||''});}}
+  var lbl=ev==='trial_start'?C.ads_trial:'';if(g&&C.ads&&lbl){w.gtag('event','conversion',{send_to:C.ads+'/'+lbl,value:val,currency:cur,transaction_id:p.transaction_id||''});}
+  if(f){if(ev==='purchase'){if(!p.skip_meta)w.fbq('track','Purchase',{value:val,currency:cur},{eventID:p.transaction_id||''});}else{w.fbq('track','StartTrial',{value:0,currency:cur,predicted_ltv:0},{eventID:p.transaction_id||''});}}
  }else{var o={event:ev};for(var k in p){o[k]=p[k];}w.dataLayer.push(o);if(g){w.gtag('event',ev,p);}if(f){w.fbq('track','Contact',{content_name:ev});}}}
 w.akTrack=function(ev,p){if(loaded){send(ev,p);}else if(getC()!=='denied'){pend.push([ev,p]);}};
 function hide(){var b=d.getElementById('akCookie');if(b){b.style.display='none';}}
@@ -156,13 +161,24 @@ function trackInvoicePaid(int $invoiceId): void {
         $net = (float)$inv['amount'] > 0 ? (float)$inv['amount'] : (float)$inv['total'] - (float)$inv['tax'];
         trackQueue((int)$inv['tenant_id'], 'purchase', (string)$inv['invoice_no'], round($net, 2),
             ['plan' => (string)$inv['plan_name'], 'plan_id' => (int)$inv['plan_id'], 'days' => (int)$inv['validity_days'], 'tax' => round((float)$inv['tax'], 2)]);
-        if (!trackCfg()['mp']) return;   // no API secret → browser fallback (v1.22)
+        $c = trackCfg();
+        if (!$c['mp'] && !$c['capi']) return;   // no server keys → everything from the owner's browser (after consent)
         $row = db_one('SELECT id FROM ' . tbl('conversions') . " WHERE event = 'purchase' AND txn_id = :x", [':x' => mb_substr((string)$inv['invoice_no'], 0, 80)]);
         if (!$row) return;
-        // Claim for the server: only if no browser has sent it yet. fired_at set ⇒ the browser will never send it.
-        $claimed = db_query('UPDATE ' . tbl('conversions') . " SET fired_at = :f, channel = 'server', server_status = 'pending'
-                             WHERE id = :i AND fired_at IS NULL", [':f' => date('Y-m-d H:i:s'), ':i' => $row['id']])->rowCount();
-        if ($claimed) { trackAfterResponse(fn() => trackMpSend((int)$row['id'])); }
+        $id = (int)$row['id'];
+        // Claims only succeed while no browser has sent the row (fired_at IS NULL) and only once each.
+        $ga = $c['mp'] && db_query('UPDATE ' . tbl('conversions') . " SET channel = 'server', server_status = 'pending'
+                             WHERE id = :i AND fired_at IS NULL AND channel IS NULL", [':i' => $id])->rowCount() > 0;
+        $meta = $c['capi'] && db_query('UPDATE ' . tbl('conversions') . " SET meta_status = 'pending'
+                             WHERE id = :i AND fired_at IS NULL AND meta_status IS NULL", [':i' => $id])->rowCount() > 0;
+        // Nothing left for the browser → mark it done so the owner's browser never sends it.
+        $browserGa = !$c['mp'] && ($c['ga4'] !== '' || $c['gtm'] !== '');
+        $browserMeta = !$c['capi'] && $c['meta'] !== '';
+        if (!$browserGa && !$browserMeta) {
+            db_query('UPDATE ' . tbl('conversions') . ' SET fired_at = :f WHERE id = :i AND fired_at IS NULL', [':f' => date('Y-m-d H:i:s'), ':i' => $id]);
+        }
+        if ($ga) { trackAfterResponse(fn() => trackMpSend($id)); }
+        if ($meta) { trackAfterResponse(fn() => trackCapiSend($id)); }
     } catch (Throwable $e) { error_log('trackInvoicePaid: ' . $e->getMessage()); }
 }
 
@@ -258,15 +274,154 @@ function trackMpSend(int $convId): string {
     }
 }
 
-/** Cron: retry server purchases that failed or never left (up to 5 tries, within GA4's 72 h window). */
+// =============================================================================
+// Meta Conversions API (v1.22.2): Purchase from the server, once per invoice number,
+// only for owners who accepted cookies. Phone / e-mail are SHA-256 hashed before sending.
+// =============================================================================
+
+/** Lower-case hex SHA-256 of a normalised value (Meta's required format); null when empty. */
+function trackHash(?string $v): ?string {
+    $v = trim((string)$v);
+    return $v === '' ? null : hash('sha256', $v);
+}
+
+/** Indian mobile → digits with country code (e.g. 919876543210), as Meta expects before hashing. */
+function trackNormPhone(?string $m): string {
+    $d = preg_replace('/\D+/', '', (string)$m);
+    $d = ltrim($d, '0');
+    if (strlen($d) === 10) { $d = '91' . $d; }
+    return strlen($d) >= 11 && strlen($d) <= 15 ? $d : '';
+}
+
+/** Meta browser IDs + user agent from this request — only when the visitor accepted cookies. */
+function attrMetaIds(): array {
+    if (trackConsent() !== 'granted') return [];
+    $ok = fn($v, $re) => is_string($v) && preg_match($re, $v) ? $v : null;
+    $out = [];
+    if ($fbp = $ok($_COOKIE['_fbp'] ?? null, '/^fb\.\d\.\d{10,13}\.\d{1,25}$/')) { $out['meta_fbp'] = $fbp; }
+    if ($fbc = $ok($_COOKIE['_fbc'] ?? null, '/^fb\.\d\.\d{10,13}\.[A-Za-z0-9_\-]{10,380}$/')) { $out['meta_fbc'] = $fbc; }
+    $ua = trim((string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    if ($ua !== '') { $out['meta_ua'] = mb_substr($ua, 0, 255); }
+    return $out;
+}
+
+/**
+ * Owner panel: keep the restaurant's recorded cookie choice in step with the owner's own
+ * browser (the banner can be answered or changed after sign-up). One write per change.
+ */
+function attrSyncConsent(int $tenantId): void {
+    $c = trackConsent();
+    if ($c === '' || ($_SESSION['ak_consent_synced'] ?? '') === $tenantId . ':' . $c) return;
+    try {
+        $row = ['analytics_consent' => $c];
+        if ($c === 'granted') {
+            if ($cid = attrGaClientId()) { $row['ga_client_id'] = $cid; }
+            $row += attrMetaIds();
+        }
+        db_update('tenants', $row, ['id' => $tenantId]);
+        $_SESSION['ak_consent_synced'] = $tenantId . ':' . $c;
+    } catch (Throwable $e) { error_log('attrSyncConsent: ' . $e->getMessage()); }
+}
+
+/** Conversions API body for one queued purchase (null = must not be sent: no consent). */
+function trackCapiPayload(array $conv): ?array {
+    $t = db_one('SELECT id, mobile, email, analytics_consent, fbclid, created_at, meta_fbp, meta_fbc, meta_ua FROM ' . tbl('tenants') . ' WHERE id = :i', [':i' => $conv['tenant_id']]);
+    if (!$t || ($t['analytics_consent'] ?? '') !== 'granted') return null;   // only owners who accepted cookies
+    $p = json_decode((string)$conv['params'], true) ?: [];
+    $ud = array_filter([
+        'em' => ($h = trackHash(strtolower((string)$t['email']))) ? [$h] : null,
+        'ph' => ($h = trackHash(trackNormPhone($t['mobile']))) ? [$h] : null,
+        'external_id' => [hash('sha256', 'tenant-' . (int)$t['id'])],
+        'fbp' => $t['meta_fbp'] ?: null,
+        'fbc' => $t['meta_fbc'] ?: (!empty($t['fbclid']) ? 'fb.1.' . ((strtotime((string)$t['created_at']) ?: time()) * 1000) . '.' . $t['fbclid'] : null),
+        'client_user_agent' => $t['meta_ua'] ?: null,
+    ]);
+    $ts = strtotime((string)$conv['created_at']) ?: time();
+    if ($ts < time() - 6 * 86400) { $ts = time(); }   // Meta accepts events up to 7 days old
+    $ev = [
+        'event_name' => 'Purchase',
+        'event_time' => $ts,
+        'event_id' => (string)$conv['txn_id'],            // invoice number — same ID the browser Pixel would use
+        'action_source' => !empty($ud['client_user_agent']) ? 'website' : 'other',
+        'user_data' => $ud,
+        'custom_data' => [
+            'currency' => (string)$conv['currency'], 'value' => (float)$conv['value'],   // before GST
+            'order_id' => (string)$conv['txn_id'], 'content_type' => 'product',
+            'content_ids' => [!empty($p['plan_id']) ? 'plan-' . (int)$p['plan_id'] : 'plan'], 'content_name' => (string)($p['plan'] ?? 'Plan'),
+        ],
+    ];
+    if ($ev['action_source'] === 'website') { $ev['event_source_url'] = rtrim(absUrl('/client/plans.php'), '/'); }
+    return ['data' => [$ev]];
+}
+
+/** POST to the Conversions API. Returns [http_code, body, error]. The token goes in the body, never in a URL. */
+function trackCapiPost(array $payload, string $testCode = ''): array {
+    $c = trackCfg();
+    $ver = trim((string)getSetting('meta_graph_version', 'v26.0'));
+    if (!preg_match('/^v\d{2}\.\d$/', $ver)) { $ver = 'v26.0'; }
+    $fields = ['data' => json_encode($payload['data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+               'access_token' => (string)getSetting('meta_capi_token', '')];
+    $testCode = $testCode !== '' ? $testCode : trim((string)getSetting('meta_test_event_code', ''));
+    if ($testCode !== '') { $fields['test_event_code'] = mb_substr(preg_replace('/[^A-Za-z0-9]/', '', $testCode), 0, 40); }
+    $ch = curl_init(AK_META_GRAPH_URL . '/' . $ver . '/' . rawurlencode(trackCfg()['meta']) . '/events');
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query($fields), CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 8]);
+    $body = (string)curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err  = curl_error($ch);
+    curl_close($ch);
+    return [$code, $body, $err];
+}
+
+/** Send one claimed purchase to Meta (once). Returns 'sent' | 'failed' | 'skipped' | 'busy'. */
+function trackCapiSend(int $convId): string {
+    try {
+        if (!trackCfg()['capi']) return 'skipped';
+        $n = db_query('UPDATE ' . tbl('conversions') . " SET meta_status = 'sending', meta_attempts = meta_attempts + 1
+                       WHERE id = :i AND (meta_status IN ('pending','failed') OR (meta_status = 'sending' AND created_at < :old))",
+            [':i' => $convId, ':old' => date('Y-m-d H:i:s', time() - 900)])->rowCount();
+        if (!$n) return 'busy';
+        $conv = db_one('SELECT * FROM ' . tbl('conversions') . ' WHERE id = :i', [':i' => $convId]);
+        $payload = $conv ? trackCapiPayload($conv) : null;
+        if (!$payload) {
+            db_update('conversions', ['meta_status' => 'skipped', 'meta_error' => 'Owner has not accepted cookies'], ['id' => $convId]);
+            return 'skipped';
+        }
+        [$code, $body, $err] = trackCapiPost($payload);
+        if ($code >= 200 && $code < 300) {
+            db_update('conversions', ['meta_status' => 'sent', 'meta_sent_at' => date('Y-m-d H:i:s'), 'meta_error' => null], ['id' => $convId]);
+            return 'sent';
+        }
+        $msg = json_decode($body, true)['error']['message'] ?? '';
+        db_update('conversions', ['meta_status' => 'failed', 'meta_error' => mb_substr('HTTP ' . $code . ($msg ? ' ' . $msg : '') . ($err ? ' ' . $err : ''), 0, 255)], ['id' => $convId]);
+        return 'failed';
+    } catch (Throwable $e) {
+        error_log('trackCapiSend: ' . $e->getMessage());
+        try { db_update('conversions', ['meta_status' => 'failed', 'meta_error' => mb_substr($e->getMessage(), 0, 255)], ['id' => $convId]); } catch (Throwable $e2) { }
+        return 'failed';
+    }
+}
+
+/** Cron: retry server purchases (GA4 and Meta) that failed or never left. */
 function cron_job_ga4_purchase_retry(): array {
-    if (!trackCfg()['mp']) return ['ok' => true, 'message' => 'GA4 API secret not set — nothing to do.'];
+    $c = trackCfg();
+    $metaMsg = '';
+    if ($c['capi']) {
+        $rows = db_all('SELECT id FROM ' . tbl('conversions') . " WHERE meta_attempts < 5 AND created_at >= :d
+                        AND (meta_status IN ('pending','failed') OR (meta_status = 'sending' AND created_at < :old)) ORDER BY id LIMIT 50",
+            [':d' => date('Y-m-d H:i:s', time() - 6 * 86400), ':old' => date('Y-m-d H:i:s', time() - 900)]);
+        $m = ['sent' => 0, 'failed' => 0, 'skipped' => 0, 'busy' => 0];
+        foreach ($rows as $r) { $m[trackCapiSend((int)$r['id'])]++; }
+        $metaMsg = " · Meta: sent {$m['sent']}, failed {$m['failed']}, skipped {$m['skipped']}";
+        if ($m['failed']) { $metaFail = true; }
+    }
+    if (!$c['mp']) return ['ok' => empty($metaFail), 'message' => 'GA4 API secret not set' . $metaMsg];
     $rows = db_all('SELECT id FROM ' . tbl('conversions') . " WHERE channel = 'server' AND server_attempts < 5 AND created_at >= :d
                     AND (server_status IN ('pending','failed') OR (server_status = 'sending' AND created_at < :old)) ORDER BY id LIMIT 50",
         [':d' => date('Y-m-d H:i:s', time() - 70 * 3600), ':old' => date('Y-m-d H:i:s', time() - 900)]);
     $out = ['sent' => 0, 'failed' => 0, 'skipped' => 0, 'busy' => 0];
     foreach ($rows as $r) { $out[trackMpSend((int)$r['id'])]++; }
-    return ['ok' => $out['failed'] === 0, 'message' => "sent {$out['sent']}, failed {$out['failed']}, skipped {$out['skipped']}"];
+    return ['ok' => $out['failed'] === 0 && empty($metaFail), 'message' => "GA4: sent {$out['sent']}, failed {$out['failed']}, skipped {$out['skipped']}" . $metaMsg];
 }
 
 /**
@@ -276,8 +431,9 @@ function cron_job_ga4_purchase_retry(): array {
  */
 function trackPendingHtml(int $tenantId): string {
     if (!$tenantId || !empty($_SESSION['impersonated_by']) || !trackEnabled()) return '';
+    if (empty($_SESSION['staff_id'])) { attrSyncConsent($tenantId); }
     try {
-        $rows = db_all('SELECT id, event, txn_id, value, currency, params FROM ' . tbl('conversions') . ' WHERE tenant_id = :t AND fired_at IS NULL AND created_at >= :d ORDER BY id LIMIT 5',
+        $rows = db_all('SELECT id, event, txn_id, value, currency, params, channel, meta_status FROM ' . tbl('conversions') . ' WHERE tenant_id = :t AND fired_at IS NULL AND created_at >= :d ORDER BY id LIMIT 5',
             [':t' => $tenantId, ':d' => date('Y-m-d H:i:s', time() - 30 * 86400)]);
     } catch (Throwable $e) { return ''; }
     if (!$rows) return '';
@@ -285,7 +441,9 @@ function trackPendingHtml(int $tenantId): string {
     foreach ($rows as $r) {
         $p = json_decode((string)$r['params'], true) ?: [];
         $calls .= 'akTrack(' . json_encode($r['event']) . ',' . json_encode(['value' => (float)$r['value'], 'currency' => $r['currency'], 'transaction_id' => $r['txn_id'],
-            'plan' => $p['plan'] ?? '', 'plan_id' => $p['plan_id'] ?? 0, 'tax' => $p['tax'] ?? 0], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ');';
+            'plan' => $p['plan'] ?? '', 'plan_id' => $p['plan_id'] ?? 0, 'tax' => $p['tax'] ?? 0,
+            // Parts the server already sends (GA4 Measurement Protocol / Meta Conversions API) are skipped here.
+            'skip_ga' => ($r['channel'] ?? '') === 'server' ? 1 : 0, 'skip_meta' => ($r['meta_status'] ?? '') !== '' ? 1 : 0], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ');';
         $ids[] = (int)$r['id'];
     }
     // Only confirmed once the owner accepted cookies and the tags had time to send.
@@ -344,6 +502,7 @@ function attrSaveTenant(int $tenantId): void {
         $row = attrFromCookie();
         $row['analytics_consent'] = trackConsent() ?: null;
         $row['ga_client_id'] = attrGaClientId();
+        $row += attrMetaIds();
         db_update('tenants', $row, ['id' => $tenantId]);
     } catch (Throwable $e) { error_log('attrSaveTenant: ' . $e->getMessage()); }
 }

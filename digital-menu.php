@@ -91,9 +91,9 @@ if ($local && !empty($city['latitude']) && !empty($city['longitude'])) {
     } catch (Throwable $e2) { }
     // Keep only the generic questions the page body doesn't already answer (price, Gujarati).
     $faq = array_values(array_filter($faq, fn($f) => stripos($f[0], 'How much') === 0 || stripos($f[0], 'Gujarati') !== false));
-    // Claim needs owner confirmation (see v1.22.1 claims list): based in Dwarka; WhatsApp only if a support number is set.
+    // Confirmed by the owner (v1.22.2). The WhatsApp part shows only when a support WhatsApp number is set.
     $faq[] = ["Is there local support for restaurants in {$city['city_name']}?", "Yes. $site is run from Dwarka, Gujarat"
-        . (trim((string)getSetting('support_whatsapp', '')) !== '' ? ', and setup help is available on WhatsApp.' : '.')];
+        . (trim((string)getSetting('support_whatsapp', '')) !== '' ? '. Setup help and support are available on WhatsApp in Gujarati and English.' : '.')];
 }
 $cityTypes = seoCuisineTypes();
 $content = $local ? cityLocalExtraHtml($city, $liveCount) : cityLandingHtml($city, $liveCount);   // v1.22 local towns: own text

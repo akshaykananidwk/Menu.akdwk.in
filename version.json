@@ -1,12 +1,13 @@
 {
-    "version": "1.22.1",
+    "version": "1.22.2",
     "released_on": "2026-12-22",
     "min_php": "8.0",
     "changelog": [
-        "Purchases sent from the server: with a GA4 Measurement Protocol API secret (Admin → SEO Manager), every paid plan — online, Razorpay webhook or approved by admin — is sent to Google Analytics 4 right after the payment is confirmed, once per invoice number, and never again from the browser. Failed sends are retried by the cron (up to 5 times) and can be retried by hand; a 'Test GA4 server connection' button checks the setup",
-        "Cookie consent: Google Analytics, Tag Manager, Google Ads and Meta Pixel load only after the visitor clicks Accept in the new cookie banner; Reject loads nothing. 'Cookie settings' link in the footers; the default Privacy Policy explains it",
-        "Click events: whatsapp_click and call_click for WhatsApp and call buttons on the marketing site; new optional 'Support call number' (Admin → Settings → Contact) adds Call buttons to the home page, landing pages and Contact page",
-        "Campaign attribution: utm_source, utm_medium, utm_campaign, gclid and fbclid are kept from the landing visit (first-party cookie, 90 days) and saved on the restaurant at sign-up and on each plan invoice; shown in Admin → Restaurants and Admin → Invoices",
-        "Town pages fact-checked: unsupported local claims removed, menu-language and room-QR wording corrected, nearby distances marked as straight-line"
+        "Meta Conversions API: with a Meta access token (Admin → SEO Manager), each paid plan is sent to Meta from the server once per invoice number (event ID = invoice number, value before GST in INR), only when the owner accepted cookies; mobile and e-mail are SHA-256 hashed. Without a token, the browser Pixel still sends the purchase after consent. Test and retry buttons; failures retried by the cron",
+        "GA4 server sending no longer stops Meta purchases: GA4 and Meta are claimed separately, and the browser only sends what the server does not",
+        "Google Ads: purchases are counted only through the imported GA4 purchase conversion; the direct Ads purchase conversion is removed",
+        "Owners who never answered the cookie question: purchases are no longer sent (new default 'Do not send'); a cookie choice made later in the panel is now saved",
+        "Privacy Policy explains the hashed data sent to Meta",
+        "Town pages: unconfirmed claims removed (Khambhalia ghee, Porbandar khajli, Morbi tiles and clocks); WhatsApp support in Gujarati and English restored"
     ]
 }

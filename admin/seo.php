@@ -22,7 +22,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sec = trim((string)($_POST['ga4_api_secret'] ?? ''));
             if (!empty($_POST['ga4_api_secret_clear'])) { setSetting('ga4_api_secret', ''); }
             elseif ($sec !== '') { setSetting('ga4_api_secret', mb_substr(preg_replace('/\s+/', '', $sec), 0, 120)); }
-            if (isset($_POST['ga4_mp_no_consent'])) { setSetting('ga4_mp_no_consent', $_POST['ga4_mp_no_consent'] === 'skip' ? 'skip' : 'anon'); }
+            if (isset($_POST['ga4_mp_no_consent'])) { setSetting('ga4_mp_no_consent', $_POST['ga4_mp_no_consent'] === 'anon' ? 'anon' : 'skip'); }
+            // v1.22.2 Meta Conversions API: access token is write-only too (blank = keep).
+            $tok = trim((string)($_POST['meta_capi_token'] ?? ''));
+            if (!empty($_POST['meta_capi_token_clear'])) { setSetting('meta_capi_token', ''); }
+            elseif ($tok !== '') { setSetting('meta_capi_token', mb_substr(preg_replace('/\s+/', '', $tok), 0, 600)); }
+            if (isset($_POST['meta_graph_version'])) { $gv = trim((string)$_POST['meta_graph_version']); setSetting('meta_graph_version', preg_match('/^v\d{2}\.\d$/', $gv) ? $gv : 'v26.0'); }
+            if (isset($_POST['meta_test_event_code'])) { setSetting('meta_test_event_code', mb_substr(preg_replace('/[^A-Za-z0-9]/', '', (string)$_POST['meta_test_event_code']), 0, 40)); }
+        } elseif ($a === 'capi_test') {
+            // Sends ONE sample Purchase marked with a Test Event Code: it shows in Events Manager → Test events only.
+            $code = preg_replace('/[^A-Za-z0-9]/', '', (string)($_POST['test_code'] ?? '')) ?: trim((string)getSetting('meta_test_event_code', ''));
+            if (!trackCfg()['capi']) { $_SESSION['mp_test'] = 'Set the Meta Pixel ID and Conversions API access token first.'; }
+            elseif ($code === '') { $_SESSION['mp_test'] = 'Enter the Test Event Code from Meta Events Manager → Test events, so the sample is not counted as a real purchase.'; }
+            else {
+                [$hc, $body, $err] = trackCapiPost(['data' => [[
+                    'event_name' => 'Purchase', 'event_time' => time(), 'event_id' => 'TEST-' . date('His'), 'action_source' => 'other',
+                    'user_data' => ['external_id' => [hash('sha256', 'test')]],
+                    'custom_data' => ['currency' => 'INR', 'value' => 999.0, 'order_id' => 'TEST-' . date('His')]]]], $code);
+                $j = json_decode($body, true) ?: [];
+                $_SESSION['mp_test'] = $hc === 200
+                    ? 'Meta Conversions API: accepted (events_received ' . (int)($j['events_received'] ?? 0) . '). Check Events Manager → Test events.'
+                    : 'Meta Conversions API: HTTP ' . $hc . (!empty($j['error']['message']) ? ' — ' . $j['error']['message'] : '') . ($err ? ' (' . $err . ')' : '');
+            }
+        } elseif ($a === 'capi_resend') {
+            $id = (int)($_POST['id'] ?? 0);
+            db_query('UPDATE ' . tbl('conversions') . " SET meta_status = 'pending', meta_attempts = 0 WHERE id = :i AND meta_status = 'failed'", [':i' => $id]);
+            $_SESSION['mp_test'] = 'Meta purchase #' . $id . ': ' . trackCapiSend($id);
         } elseif ($a === 'mp_test') {
             // Validation server only: checks the payload, is NOT recorded in GA4 reports.
             $c = trackCfg();
@@ -132,11 +157,12 @@ $cityCount = count($cities);
           <input name="gtm_id" class="form-control" value="<?= $v('gtm_id') ?>" placeholder="GTM-XXXXXX"></div>
         <div class="col-12"><div class="border rounded-3 p-3 bg-light">
           <div class="fw-semibold mb-1"><i class="bi bi-bullseye"></i> Conversion tracking — key events</div>
-          <div class="small text-muted mb-2"><b>trial_start</b> fires when a restaurant creates a free-trial account; <b>purchase</b> fires when a plan invoice is paid (online, webhook or approved here), with the plan amount before GST in INR (GST sent as tax) and the invoice number as transaction ID. In GA4 mark <code>trial_start</code> and <code>purchase</code> as key events (Admin → Events). With GTM, use the dataLayer events of the same names. Clicks on WhatsApp and call buttons send <code>whatsapp_click</code> / <code>call_click</code> (mark them as key events too if you want leads counted). All tags load only after the visitor clicks <b>Accept</b> in the cookie banner. No name, mobile or e-mail is sent.</div>
+          <div class="small text-muted mb-2"><b>trial_start</b> fires when a restaurant creates a free-trial account; <b>purchase</b> fires when a plan invoice is paid (online, webhook or approved here), with the plan amount before GST in INR (GST sent as tax) and the invoice number as transaction ID. In GA4 mark <code>trial_start</code> and <code>purchase</code> as key events (Admin → Events). With GTM, use the dataLayer events of the same names. Clicks on WhatsApp and call buttons send <code>whatsapp_click</code> / <code>call_click</code> (mark them as key events too if you want leads counted). All tags load only after the visitor clicks <b>Accept</b> in the cookie banner. Nothing is sent to GA4 / Google Ads with a name, mobile or e-mail; the Meta Conversions API gets the owner's mobile and e-mail only as SHA-256 hashes.</div>
           <div class="row g-2">
             <div class="col-md-3"><label class="form-label small mb-0">Google Ads ID</label><input name="gads_id" class="form-control form-control-sm" value="<?= $v('gads_id') ?>" placeholder="AW-123456789"></div>
             <div class="col-md-3"><label class="form-label small mb-0">Ads label · trial start</label><input name="gads_trial_label" class="form-control form-control-sm" value="<?= $v('gads_trial_label') ?>" placeholder="AbC-D_efG"></div>
-            <div class="col-md-3"><label class="form-label small mb-0">Ads label · purchase</label><input name="gads_purchase_label" class="form-control form-control-sm" value="<?= $v('gads_purchase_label') ?>" placeholder="HiJ-K_lmN"></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Ads label · purchase <span class="badge bg-secondary">not used</span></label><input name="gads_purchase_label" class="form-control form-control-sm" value="<?= $v('gads_purchase_label') ?>" placeholder="not used" disabled>
+              <div class="form-text">Purchases reach Google Ads only through the <b>imported GA4 purchase</b> (Google Ads → Goals → Conversions → Import → Google Analytics 4), so they are never counted twice.</div></div>
             <div class="col-md-3"><label class="form-label small mb-0">Meta Pixel ID</label><input name="meta_pixel_id" class="form-control form-control-sm" value="<?= $v('meta_pixel_id') ?>" placeholder="123456789012345"></div>
             <div class="col-md-6"><label class="form-label small mb-0">GA4 Measurement Protocol API secret <span class="text-muted">(server-side purchases)</span></label>
               <?php $hasSecret = trim((string)getSetting('ga4_api_secret', '')) !== ''; ?>
@@ -145,17 +171,27 @@ $cityCount = count($cities);
               <div class="form-text">Kept on the server only; never shown again or sent to browsers. With it, every paid plan is sent to GA4 by the server right after payment — once per invoice — and not from the browser.</div></div>
             <div class="col-md-6"><label class="form-label small mb-0">Server purchase when the owner made no cookie choice</label>
               <select name="ga4_mp_no_consent" class="form-select form-select-sm">
-                <option value="anon" <?= getSetting('ga4_mp_no_consent', 'anon') !== 'skip' ? 'selected' : '' ?>>Send anonymously (random ID, ad consent denied)</option>
-                <option value="skip" <?= getSetting('ga4_mp_no_consent', 'anon') === 'skip' ? 'selected' : '' ?>>Do not send</option>
+                <option value="skip" <?= getSetting('ga4_mp_no_consent', 'skip') !== 'anon' ? 'selected' : '' ?>>Do not send (default)</option>
+                <option value="anon" <?= getSetting('ga4_mp_no_consent', 'skip') === 'anon' ? 'selected' : '' ?>>Send to GA4 anonymously (random ID, ad consent denied)</option>
               </select>
-              <div class="form-text">Accepted cookies at sign-up → sent with their GA visitor ID (joins the original visit and source). Rejected → never sent.</div></div>
+              <div class="form-text">Accepted cookies (at sign-up or later in the panel) → sent with their GA visitor ID. Rejected → never sent. Meta is never sent without Accept.</div></div>
+            <div class="col-md-6"><label class="form-label small mb-0">Meta Conversions API access token <span class="text-muted">(server-side purchases)</span></label>
+              <?php $hasTok = trim((string)getSetting('meta_capi_token', '')) !== ''; ?>
+              <input type="password" name="meta_capi_token" class="form-control form-control-sm" autocomplete="new-password" value="" placeholder="<?= $hasTok ? 'Saved — leave blank to keep it' : 'Events Manager → your Pixel → Settings → Conversions API → Generate access token' ?>">
+              <?php if ($hasTok): ?><div class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="meta_capi_token_clear" value="1" id="capiClr"><label class="form-check-label" for="capiClr">Remove the saved token (Meta purchases go back to the owner's browser Pixel)</label></div><?php endif; ?>
+              <div class="form-text">Kept on the server only. With it, each paid plan is sent to Meta once (event ID = invoice number, value before GST in INR) — only if the owner accepted cookies; mobile and e-mail are SHA-256 hashed.</div></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Graph API version</label><input name="meta_graph_version" class="form-control form-control-sm" value="<?= e(getSetting('meta_graph_version', 'v26.0')) ?>" placeholder="v26.0"></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Test Event Code <span class="text-muted">(testing only)</span></label><input name="meta_test_event_code" class="form-control form-control-sm" value="<?= $v('meta_test_event_code') ?>" placeholder="TEST12345">
+              <div class="form-text text-danger">Clear it after testing — while set, real purchases go to Test events only.</div></div>
           </div>
           <?php $convRows = []; try { $convRows = db_all('SELECT c.*, t.restaurant_name FROM ' . tbl('conversions') . ' c LEFT JOIN ' . tbl('tenants') . ' t ON t.id = c.tenant_id ORDER BY c.id DESC LIMIT 15'); } catch (Throwable $e) {} ?>
           <div class="mt-2"><button type="submit" form="mpTestForm" class="btn btn-outline-secondary btn-sm"><i class="bi bi-check2-circle"></i> Test GA4 server connection</button>
-            <span class="small text-muted ms-1">Sends a sample purchase to Google's validation server (not counted in reports).</span></div>
+            <span class="small text-muted ms-1">Sends a sample purchase to Google's validation server (not counted in reports).</span>
+            <div class="input-group input-group-sm mt-2" style="max-width:520px"><input name="test_code" form="capiTestForm" class="form-control" placeholder="Meta Test Event Code (Events Manager → Test events)" value="<?= $v('meta_test_event_code') ?>">
+              <button type="submit" form="capiTestForm" class="btn btn-outline-secondary"><i class="bi bi-check2-circle"></i> Test Meta Conversions API</button></div></div>
           <?php if ($convRows): ?>
           <div class="table-responsive mt-3"><table class="table table-sm small mb-0 bg-white">
-            <thead><tr><th>When</th><th>Event</th><th>Restaurant</th><th>Transaction</th><th class="text-end">Value</th><th>Sent by</th></tr></thead>
+            <thead><tr><th>When</th><th>Event</th><th>Restaurant</th><th>Transaction</th><th class="text-end">Value</th><th>GA4</th><th>Meta</th></tr></thead>
             <tbody><?php foreach ($convRows as $cr): $st = (string)($cr['server_status'] ?? ''); ?><tr>
               <td><?= e(date('d-m-Y H:i', strtotime($cr['created_at']))) ?></td><td><code><?= e($cr['event']) ?></code></td><td><?= e((string)$cr['restaurant_name']) ?></td>
               <td><?= e($cr['txn_id']) ?></td><td class="text-end">₹<?= e(number_format((float)$cr['value'], 2)) ?></td>
@@ -168,6 +204,13 @@ $cityCount = count($cities);
                 <?php else: ?>
                   <?= $cr['fired_at'] ? '<span class="badge bg-success">browser · ' . e(date('d-m H:i', strtotime($cr['fired_at']))) . '</span>' : '<span class="badge bg-warning text-dark">browser · waiting for owner login</span>' ?>
                 <?php endif; ?></td>
+              <td><?php $ms = (string)($cr['meta_status'] ?? ''); if ($cr['event'] !== 'purchase'): ?><span class="text-muted">browser</span>
+                <?php elseif ($ms !== ''): ?>
+                  <?= ['sent' => '<span class="badge bg-success">server · sent</span>', 'pending' => '<span class="badge bg-secondary">server · queued</span>', 'sending' => '<span class="badge bg-secondary">server · sending</span>',
+                       'failed' => '<span class="badge bg-danger">server · failed</span>', 'skipped' => '<span class="badge bg-light text-dark border">not sent (no cookie consent)</span>'][$ms] ?? e($ms) ?>
+                  <?php if ($ms === 'failed'): ?><span class="text-muted" title="<?= e((string)$cr['meta_error']) ?>"><?= (int)$cr['meta_attempts'] ?> tries</span>
+                    <button type="submit" form="capiResendForm" name="id" value="<?= (int)$cr['id'] ?>" class="btn btn-link btn-sm p-0 ms-1">retry</button><?php endif; ?>
+                <?php else: ?><span class="text-muted">browser Pixel</span><?php endif; ?></td>
             </tr><?php endforeach; ?></tbody></table></div>
           <?php endif; ?>
         </div></div>
@@ -180,6 +223,8 @@ $cityCount = count($cities);
     </div></form>
     <form method="post" id="mpTestForm" class="d-none"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="mp_test"></form>
     <form method="post" id="mpResendForm" class="d-none"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="mp_resend"></form>
+    <form method="post" id="capiTestForm" class="d-none"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="capi_test"></form>
+    <form method="post" id="capiResendForm" class="d-none"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="capi_resend"></form>
     <div class="card mt-3"><div class="card-body d-flex flex-wrap gap-2 align-items-center">
       <div class="me-auto small text-muted">IndexNow key: <code><?= e(indexNowKey()) ?></code> · sitemap: <a href="<?= e(absUrl('sitemap.xml')) ?>" target="_blank">/sitemap.xml</a> · robots: <a href="<?= e(absUrl('robots.txt')) ?>" target="_blank">/robots.txt</a></div>
       <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="rebuild">

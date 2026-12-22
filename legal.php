@@ -53,7 +53,10 @@ $S = $e($site);
 // v1.22.1: analytics / ad cookies only after consent (shown only when a tag is configured).
 $cookieExtra = (function_exists('trackEnabled') && trackEnabled())
     ? '<p>If you click <b>Accept</b> in the cookie banner, we also load Google Analytics, Google Tag Manager, Google Ads and Meta (Facebook) Pixel to measure visits, sign-ups and purchases. If you click <b>Reject</b>, these are not loaded. You can change your choice any time with the <a href="#" data-ak-consent>Cookie settings</a> link.</p>'
-      . '<p>When you arrive from an ad or campaign link, we keep the campaign name and ad click ID (utm, gclid, fbclid) in our own cookie for 90 days and save it with your account and invoices, so we know which campaigns bring restaurants. It is not shared with anyone. When a plan is paid, we send the plan, amount and invoice number (no name, phone or e-mail) to Google Analytics.</p>'
+      . '<p>When you arrive from an ad or campaign link, we keep the campaign name and ad click ID (utm, gclid, fbclid) in our own cookie for 90 days and save it with your account and invoices, so we know which campaigns bring restaurants.</p>'
+      . '<p>When a plan is paid, and only if the restaurant owner accepted cookies, we send the plan, the amount before GST and the invoice number to Google Analytics (without name, phone or e-mail)'
+      . (!function_exists('trackCfg') || trackCfg()['meta'] === '' ? '' : (!trackCfg()['capi'] ? ' and to Meta (Facebook) to measure our ads' : ' and to Meta (Facebook) to measure our ads. To Meta we also send the account\'s mobile number and e-mail address, but only after scrambling them with SHA-256 hashing (a one-way code that cannot be turned back into the number or address), together with the Meta cookie IDs, the ad click ID and the browser type, so Meta can match the purchase to the ad that was clicked. Meta may use this as described in its own privacy policy'))
+      . '. If you reject cookies, nothing about your purchases is sent to Google or Meta.</p>'
     : '';
 $L = $e($legal);
 $defaults = [

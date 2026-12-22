@@ -90,10 +90,10 @@ function cronRegistry(): array {
             'desc' => "Nightly sales picture on WhatsApp, tomorrow's shift reminders to staff, and branch plan sync (v1.20).",
         ],
         [
-            'key' => 'ga4_purchase_retry', 'title' => 'GA4 Purchase Retry (server-side)',
+            'key' => 'ga4_purchase_retry', 'title' => 'Purchase Retry: GA4 + Meta (server-side)',
             'interval' => 15, 'at_hour' => null, 'default_enabled' => 1,
             'handler' => 'cron_job_ga4_purchase_retry',
-            'desc' => 'Re-send plan purchases to Google Analytics 4 that the server could not deliver right after payment (v1.22.1).',
+            'desc' => 'Re-send plan purchases to Google Analytics 4 (Measurement Protocol) and Meta (Conversions API) that the server could not deliver right after payment, up to 5 tries (v1.22.1 / v1.22.2).',
         ],
         [
             'key' => 'db_backup', 'title' => 'Database Backup',
