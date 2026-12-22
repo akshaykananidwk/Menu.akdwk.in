@@ -77,6 +77,10 @@ $canOrder = $tenant['ordering_mode'] !== 'view_only';
       <?= cnav('dayclose',$activeNav,'/client/dayclose.php','bi-cash-stack','Day Close') ?>
       <?= cnav('inventory',$activeNav,'/client/inventory.php','bi-box-seam','Inventory') ?>
       <?= cnav('kitchen_tools',$activeNav,'/client/kitchen_tools.php','bi-fire','Kitchen Stations') ?>
+      <div class="nav-section">Growth</div>
+      <?= cnav('marketing',$activeNav,'/client/marketing.php','bi-megaphone','Marketing') ?>
+      <?= cnav('rewards',$activeNav,'/client/rewards.php','bi-gift','Rewards & Gift Cards') ?>
+      <?= cnav('menuplus',$activeNav,'/client/menuplus.php','bi-stars','Menu Boost') ?>
       <div class="nav-section">Account</div>
       <?= cnav('plans',$activeNav,'/client/plans.php','bi-gem','Plans & Billing') ?>
       <?= cnav('referrals',$activeNav,'/client/referrals.php','bi-gift','Refer & Earn') ?>

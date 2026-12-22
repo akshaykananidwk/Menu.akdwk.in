@@ -1,0 +1,37 @@
+<?php
+/**
+ * Tamil language strings (public menu). Missing keys fall back to English (see loadLang()).
+ */
+return [
+    'menu' => 'மெனு',
+    'items' => 'உணவுகள்',
+    'price' => 'விலை',
+    'add' => 'சேர்',
+    'add_to_cart' => 'கார்ட்டில் சேர்',
+    'cart' => 'கார்ட்',
+    'place_order' => 'ஆர்டர் செய்',
+    'your_name' => 'உங்கள் பெயர்',
+    'order_placed' => 'ஆர்டர் செய்யப்பட்டது!',
+    'veg' => 'சைவம்',
+    'non_veg' => 'அசைவம்',
+    'bestseller' => 'பிரபலமானது',
+    'new' => 'புதியது',
+    'jain' => 'ஜெயின்',
+    'spicy' => 'காரம்',
+    'scan_for_menu' => 'மெனுவுக்கு ஸ்கேன் செய்யவும்',
+    'open_now' => 'இப்போது திறந்துள்ளது',
+    'closed_now' => 'மூடப்பட்டுள்ளது',
+    'call' => 'அழை',
+    'whatsapp' => 'வாட்ஸ்அப்',
+    'directions' => 'வழி',
+    'rate_experience' => 'உங்கள் அனுபவத்தை மதிப்பிடுங்கள்',
+    'search' => 'தேடு',
+    'save' => 'சேமி',
+    'cancel' => 'ரத்து',
+    'back' => 'பின்',
+    'next' => 'அடுத்து',
+    'submit' => 'அனுப்பு',
+    'loading' => 'ஏற்றுகிறது...',
+    'yes' => 'ஆம்',
+    'no' => 'இல்லை',
+];

@@ -12,6 +12,7 @@ uploads/menus/*
 uploads/qr/*
 uploads/standee/*
 uploads/bills/*
+uploads/videos/*
 !uploads/**/.gitkeep
 
 # Backups / update workspace / cache

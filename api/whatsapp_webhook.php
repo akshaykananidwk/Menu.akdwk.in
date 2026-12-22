@@ -83,6 +83,11 @@ try {
     // ---- 4. Auto-reply on recognised keywords --------------------------------
     $cmd = strtoupper(trim($message));
 
+    // v1.19 bot keywords: "MENU <restaurant-code>", ORDER, OFFERS, TIMING, LOCATION, TRACK, STOP/START.
+    try {
+        if (function_exists('growthBotReply') && growthBotReply($formatted, $message)) { jsonSuccess('Received.'); }
+    } catch (Throwable $e) { error_log('wa bot: ' . $e->getMessage()); }
+
     if ($cmd === 'MENU') {
         if ($order) {
             $url = publicMenuUrl($order['slug']);

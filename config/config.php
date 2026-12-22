@@ -90,6 +90,7 @@ require CONFIG_PATH . '/scheduler.php';
 require CONFIG_PATH . '/ak_earn.php';    // AK Earn partner tracking (no-op until configured)
 require CONFIG_PATH . '/captcha.php';    // anti-bot check on login / OTP / sign-up / forgot password
 require CONFIG_PATH . '/ops.php';        // POS, khata, inventory, stations, delivery helpers
+require CONFIG_PATH . '/growth.php';     // v1.19: marketing, rewards, menu boosters
 
 // Apply saved timezone / idle-timeout once DB helpers are available.
 if (isset($pdo)) {

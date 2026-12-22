@@ -60,6 +60,7 @@ body{margin:0}
 </div>
 
 <div id="svcBar" class="svc-bar"></div>
+<div id="laterNote" class="alert alert-warning py-1 px-2 small mb-2" style="display:none"></div>
 <div id="grid" class="kot-grid"></div>
 <div id="empty" class="text-center text-secondary py-5" style="display:none"><i class="bi bi-check2-circle" style="font-size:3rem"></i><p>No active tickets. All caught up!</p></div>
 
@@ -149,7 +150,12 @@ function poll(){
   fetch(B+'/api/order.php?action=list&status=new,accepted,preparing',{headers:{'X-Requested-With':'XMLHttpRequest'}})
     .then(r=>r.json()).then(res=>{
       if(!res||res.status!=='success') return;
-      const orders=forStation(res.data.orders||[]).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+      // v1.19: advance / party orders stay hidden until 90 minutes before their time.
+      let later=0;
+      const orders=forStation(res.data.orders||[]).filter(o=>{ const s=o.meta&&o.meta.scheduled_for;
+          if(s && new Date(s.replace(' ','T'))-Date.now()>90*60000){ later++; return false; } return true; })
+        .sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+      const ln=document.getElementById('laterNote'); if(ln){ ln.style.display=later?'':'none'; ln.textContent='⏰ '+later+' advance order(s) will appear here 90 minutes before their time.'; }
       const maxId=orders.reduce((m,o)=>Math.max(m,+o.id),0);
       if(!firstLoad && maxId>lastMaxId && document.getElementById('soundToggle').checked){
         orderAlert();

@@ -1,0 +1,37 @@
+<?php
+/**
+ * Hindi language strings (public menu). Missing keys fall back to English (see loadLang()).
+ */
+return [
+    'menu' => 'मेनू',
+    'items' => 'आइटम',
+    'price' => 'कीमत',
+    'add' => 'जोड़ें',
+    'add_to_cart' => 'कार्ट में जोड़ें',
+    'cart' => 'कार्ट',
+    'place_order' => 'ऑर्डर करें',
+    'your_name' => 'आपका नाम',
+    'order_placed' => 'ऑर्डर हो गया!',
+    'veg' => 'शाकाहारी',
+    'non_veg' => 'मांसाहारी',
+    'bestseller' => 'बेस्टसेलर',
+    'new' => 'नया',
+    'jain' => 'जैन',
+    'spicy' => 'तीखा',
+    'scan_for_menu' => 'मेनू के लिए स्कैन करें',
+    'open_now' => 'अभी खुला है',
+    'closed_now' => 'बंद है',
+    'call' => 'कॉल',
+    'whatsapp' => 'व्हाट्सऐप',
+    'directions' => 'रास्ता',
+    'rate_experience' => 'अपना अनुभव बताएं',
+    'search' => 'खोजें',
+    'save' => 'सेव',
+    'cancel' => 'रद्द करें',
+    'back' => 'वापस',
+    'next' => 'आगे',
+    'submit' => 'भेजें',
+    'loading' => 'लोड हो रहा है...',
+    'yes' => 'हाँ',
+    'no' => 'नहीं',
+];

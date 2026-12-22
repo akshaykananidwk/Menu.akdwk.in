@@ -1,0 +1,37 @@
+<?php
+/**
+ * Marathi language strings (public menu). Missing keys fall back to English (see loadLang()).
+ */
+return [
+    'menu' => 'मेनू',
+    'items' => 'पदार्थ',
+    'price' => 'किंमत',
+    'add' => 'जोडा',
+    'add_to_cart' => 'कार्टमध्ये जोडा',
+    'cart' => 'कार्ट',
+    'place_order' => 'ऑर्डर करा',
+    'your_name' => 'तुमचे नाव',
+    'order_placed' => 'ऑर्डर झाली!',
+    'veg' => 'शाकाहारी',
+    'non_veg' => 'मांसाहारी',
+    'bestseller' => 'बेस्टसेलर',
+    'new' => 'नवीन',
+    'jain' => 'जैन',
+    'spicy' => 'तिखट',
+    'scan_for_menu' => 'मेनूसाठी स्कॅन करा',
+    'open_now' => 'आता उघडे',
+    'closed_now' => 'बंद',
+    'call' => 'कॉल',
+    'whatsapp' => 'व्हॉट्सॲप',
+    'directions' => 'दिशा',
+    'rate_experience' => 'तुमचा अनुभव सांगा',
+    'search' => 'शोधा',
+    'save' => 'सेव्ह',
+    'cancel' => 'रद्द',
+    'back' => 'मागे',
+    'next' => 'पुढे',
+    'submit' => 'पाठवा',
+    'loading' => 'लोड होत आहे...',
+    'yes' => 'हो',
+    'no' => 'नाही',
+];

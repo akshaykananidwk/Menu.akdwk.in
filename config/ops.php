@@ -99,7 +99,7 @@ function orderAfterStatus(int $orderId, int $tid, string $status): void {
         if ($m && $status === 'completed' && ($m['delivery_status'] ?? '') !== '' && $m['delivery_status'] !== 'delivered') {
             orderMetaSave($orderId, $tid, ['delivery_status' => 'delivered']);
         }
-    }
+    }    if (function_exists('growthAfterStatus')) { growthAfterStatus($orderId, $tid, $status); }   // v1.19 stamps, referral, reversals
 }
 
 // -----------------------------------------------------------------------------
@@ -135,7 +135,13 @@ function invConsumeOrder(int $orderId, int $tid): void {
     try {
         $m = orderMeta($orderId);
         if (!empty($m['inv_done'])) return;
-        $lines = db_all('SELECT oi.item_id, oi.qty, oi.item_name FROM ' . tbl('order_items') . ' oi WHERE oi.order_id = :o AND oi.item_id IS NOT NULL', [':o' => $orderId]);
+        $lines = db_all('SELECT oi.item_id, oi.qty, oi.item_name, oi.addons_json FROM ' . tbl('order_items') . ' oi WHERE oi.order_id = :o AND oi.item_id IS NOT NULL', [':o' => $orderId]);
+        // v1.19 combos: the other dishes of a combo ride in addons_json as combo_pick.
+        foreach ($lines as $l) {
+            foreach ((array)json_decode((string)($l['addons_json'] ?? ''), true) as $ad) {
+                if (is_array($ad) && !empty($ad['combo_pick'])) { $lines[] = ['item_id' => (int)$ad['combo_pick'], 'qty' => $l['qty'], 'item_name' => (string)($ad['name'] ?? '')]; }
+            }
+        }
         $touched = [];
         foreach ($lines as $l) {
             foreach (db_all('SELECT material_id, qty FROM ' . tbl('inv_recipes') . ' WHERE item_id = :i AND tenant_id = :t', [':i' => $l['item_id'], ':t' => $tid]) as $r) {
@@ -264,7 +270,7 @@ function deliveryConfig(int $tid): array {
         'cod_limit'    => (float)$f('dl_cod_limit', '0'),
         'slot_minutes' => max(15, (int)$f('dl_slot_min', '30')),
         'prep_minutes' => max(0, (int)$f('dl_prep_min', '30')),
-        'days_ahead'   => max(0, min(7, (int)$f('dl_days_ahead', '1'))),
+        'days_ahead'   => max(0, min(30, (int)$f('dl_days_ahead', '1'))),   // v1.19: party / advance orders up to 30 days
     ];
 }
 
@@ -315,7 +321,7 @@ function deliverySlots(int $tid): array {
             if ($ts < $earliest) continue;
             $label = ($d === 0 ? 'Today' : ($d === 1 ? 'Tomorrow' : date('D d M', $ts))) . ' ' . date('g:i A', $ts);
             $out[] = ['value' => date('Y-m-d H:i', $ts), 'label' => $label];
-            if (count($out) >= 80) break 2;
+            if (count($out) >= 1000) break 2;
         }
     }
     return $out;

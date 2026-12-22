@@ -89,6 +89,12 @@ try {
             $subtotal = 0.0;
             $lines = [];
             foreach ($items as $ci) {
+                // v1.19 combo / meal (priced from the combos table).
+                if (is_array($ci) && !empty($ci['combo_id'])) {
+                    $cl = growthComboLine($tid, $ci);
+                    $subtotal += $cl['total']; $lines[] = $cl;
+                    continue;
+                }
                 $itemId = (int)($ci['id'] ?? 0);
                 if ($itemId <= 0) continue;
                 $dbItem = db_one('SELECT * FROM ' . tbl('items') . '
@@ -113,6 +119,8 @@ try {
                     if ($v) { $unit = (float)$v['price']; $variantLabel = $v['label']; }
                     else { $variantLabel = ''; }
                 }
+                // v1.19 happy hours (same price the menu shows right now).
+                $unit = growthLineUnit($tid, $dbItem, $unit);
 
                 // Add-ons: re-read each chosen add-on price from the DB.
                 $chosenAddons = [];
@@ -141,7 +149,7 @@ try {
                     'qty'           => $qty,
                     'price'         => round($unit, 2),
                     'total'         => $lineTotal,
-                    'notes'         => trim((string)($ci['notes'] ?? '')) ?: null,
+                    'notes'         => trim(implode(' · ', array_filter([growthSpiceNote($tid, $itemId, trim((string)($ci['spice'] ?? ''))), trim((string)($ci['notes'] ?? ''))]))) ?: null,
                 ];
             }
             if (!$lines) { jsonError('No valid items in your order.'); }
@@ -180,6 +188,10 @@ try {
                     }
                 }
             } catch (Throwable $e) { error_log('loyalty redeem: ' . $e->getMessage()); $loyaltyDiscount = 0.0; $pointsUsed = 0; }
+
+            // --- v1.19 rewards: membership units, stamp reward, friend referral. ---
+            $growth = growthCheckout($tid, $body, $lines, $subtotal, $custMobile);
+            $loyaltyDiscount = round($loyaltyDiscount + $growth['discount'], 2);
 
             $total = round($subtotal + $tax + $service - $discount - $loyaltyDiscount, 2);
             if ($total < 0) { $total = 0.0; }
@@ -252,6 +264,8 @@ try {
                 // keep the delivery charge visible on the bill
                 db_update('orders', ['notes' => 'Delivery charge ' . money($metaExtra['delivery_charge'])], ['id' => $orderId]);
             }
+            // v1.19: record rewards, gift-card payment, birthday.
+            $gAfter = growthAfterPlace((int)$orderId, $tid, $growth, (float)$total, $custMobile, $custName, $body, $orderNo);
             // Consume one coupon use atomically (only when actually applied).
             if ($usedCoupon) {
                 db_query('UPDATE ' . tbl('coupons') . ' SET used_count = used_count + 1 WHERE id = :id AND tenant_id = :t',
@@ -298,7 +312,11 @@ try {
                 'order_id'       => $orderId,
                 'order_no'       => $orderNo,
                 'total'          => $total,
-                'pay_online'     => ($payCap['razorpay_enabled'] && $total > 0),
+                'pay_online'     => ($payCap['razorpay_enabled'] && $total > 0 && $gAfter['gift_used'] <= 0),
+                'gift_used'      => $gAfter['gift_used'],
+                'due'            => $gAfter['due'],
+                'saved'          => $growth['discount'],
+                'token'          => orderTrackToken((int)$orderId, $tid),
                 'points_earned'  => $pointsEarned,
                 'points_used'    => $pointsUsed,
                 'points_balance' => $pointsBalance,
@@ -337,6 +355,7 @@ try {
                 'rating'        => $rating,
                 'comment'       => $comment ?: null,
             ]);
+            growthLowRatingAlert($tid, $order, $rating, $comment);   // v1.19: owner alert for 1–2★
             jsonSuccess('Thank you for your feedback!');
             break;
         }

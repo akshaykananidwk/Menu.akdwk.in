@@ -295,6 +295,12 @@ function jsonldRestaurantMenu(array $tenant, array $categories, string $lang = '
         'hasMenu' => ['@type' => 'Menu', 'hasMenuSection' => $sections],
     ];
     if ($logoUrl) { $r['image'] = $logoUrl; $r['logo'] = $logoUrl; }
+    // v1.19: tell Google that guests can order online from this menu page.
+    if (($tenant['ordering_mode'] ?? '') === 'direct') {
+        $r['potentialAction'] = ['@type' => 'OrderAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => $menuUrl,
+            'actionPlatform' => ['http://schema.org/DesktopWebPlatform', 'http://schema.org/MobileWebPlatform']],
+            'deliveryMethod' => ['http://purl.org/goodrelations/v1#DeliveryModePickUp', 'http://purl.org/goodrelations/v1#DeliveryModeOwnFleet']];
+    }
     if (!empty($tenant['mobile'])) { $r['telephone'] = '+91' . preg_replace('/\D/', '', substr($tenant['mobile'], -10)); }
     $addr = ['@type' => 'PostalAddress', 'addressCountry' => 'IN'];
     if (!empty($tenant['address'])) { $addr['streetAddress'] = $tenant['address']; }

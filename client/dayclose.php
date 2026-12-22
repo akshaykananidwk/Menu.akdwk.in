@@ -69,7 +69,8 @@ window.DC={
       document.getElementById('tModes').innerHTML=tr(S.by_mode);
       document.getElementById('tSrc').innerHTML=tr(S.by_source);
       document.getElementById('aggBox').innerHTML=Object.entries(S.aggregators||{}).map(([k,a])=>`<div class="alert alert-light border py-2 small mb-1"><b>${esc(LBL[k])}</b>: sales ${money(a.sales)} − commission ${a.commission_pct}% = <b>${money(a.sales-a.commission)}</b> to you (commission ${money(a.commission)})</div>`).join('');
-      document.getElementById('fCashSales').textContent=money(S.cash_sales+S.khata_cash_received);
+      document.getElementById('fCashSales').textContent=money(S.cash_sales+S.khata_cash_received+(S.prepaid_cash||0));
+      if(S.prepaid&&(S.prepaid.gift_cards>0||S.prepaid.memberships>0)) document.getElementById('aggBox').innerHTML+=`<div class="alert alert-light border py-2 small mb-1"><b>Gift cards sold</b> ${money(S.prepaid.gift_cards)} · <b>Membership packs sold</b> ${money(S.prepaid.memberships)} (cash ${money(S.prepaid.cash)} is in the cash count)</div>`;
       document.getElementById('fOpen').value=c?c.opening_cash:res.data.suggest_opening;
       document.getElementById('fIn').value=c?c.cash_in:0; document.getElementById('fOut').value=c?c.cash_out:0;
       document.getElementById('fCount').value=c?c.counted_cash:''; document.getElementById('fNote').value=c?(c.note||''):'';
@@ -84,7 +85,7 @@ window.DC={
   },
   calc(){
     if(!S) return;
-    const exp=v('fOpen')+S.cash_sales+S.khata_cash_received+v('fIn')-v('fOut');
+    const exp=v('fOpen')+S.cash_sales+S.khata_cash_received+(S.prepaid_cash||0)+v('fIn')-v('fOut');
     document.getElementById('fExp').textContent=money(exp);
     const has=document.getElementById('fCount').value!=='';
     const diff=v('fCount')-exp;

@@ -352,8 +352,8 @@ const POS=window.POS={
   payDlg(){
     if(!S.orderId){ AK.toast('info','Save the order first'); return; }
     if(S.lines.length){ AK.toast('warning','Save & KOT the new items first'); return; }
-    const tot=+S.order.total;
-    document.getElementById('payTotal').textContent=money(tot);
+    const tot=POS.due();
+    document.getElementById('payTotal').textContent=money(tot)+(tot<+S.order.total?' (gift card paid '+money(+S.order.total-tot)+')':'');
     const modes=[['cash','Cash'],['upi','UPI'],['card','Card']]; if(S.boot.features.khata) modes.push(['khata','Khata']);
     if(S.order.meta&&['zomato','swiggy'].includes(S.order.meta.source)) modes.unshift(['online',S.order.meta.source.charAt(0).toUpperCase()+S.order.meta.source.slice(1)]);
     document.getElementById('quickPay').innerHTML=modes.map(m=>`<button class="btn btn-sm btn-outline-success" onclick="POS.quick('${m[0]}')">${esc(m[1])} full</button>`).join('');
@@ -362,20 +362,23 @@ const POS=window.POS={
     POS.payCalc(); bootstrap.Modal.getOrCreateInstance(document.getElementById('payModal')).show();
   },
   addPayRow(mode,amt){
-    const modes=['cash','upi','card','bank','online'].concat(S.boot.features.khata?['khata']:[]);
-    const rem=Math.max(0,+S.order.total-POS.payRecv());
+    const modes=['cash','upi','card','bank','online'].concat(S.boot.features.khata?['khata']:[]).concat(S.boot.features.gift_cards?['giftcard']:[]);
+    const rem=Math.max(0,POS.due()-POS.payRecv());
     const d=document.createElement('div'); d.className='pay-row';
     d.innerHTML=`<select class="form-select form-select-sm pm" style="width:120px">${modes.map(m=>`<option value="${m}" ${m===(mode||'upi')?'selected':''}>${m.toUpperCase()}</option>`).join('')}</select>
       <input type="number" step="0.01" min="0" class="form-control form-control-sm pa" value="${(amt!=null?amt:rem).toFixed?(amt!=null?amt:rem).toFixed(2):amt}">
       <input class="form-control form-control-sm pr" placeholder="Ref (optional)" style="width:120px"><button class="btn btn-sm btn-light" onclick="this.parentNode.remove();POS.payCalc()">×</button>`;
     d.querySelectorAll('select,input').forEach(x=>x.addEventListener('input',POS.payCalc));
+    const pm=d.querySelector('.pm'), pr=d.querySelector('.pr'); const ph=()=>{ pr.placeholder=pm.value==='giftcard'?'Gift card code':'Ref (optional)'; }; pm.addEventListener('change',ph); ph();
     document.getElementById('payRows').appendChild(d); POS.payCalc();
   },
-  quick(mode){ document.getElementById('payRows').innerHTML=''; POS.addPayRow(mode,+S.order.total); },
+  quick(mode){ document.getElementById('payRows').innerHTML=''; POS.addPayRow(mode,POS.due()); },
+  /** Bill amount still to collect (a gift card used on the menu already paid part). */
+  due(){ const pre=(S.order.payments||[]).filter(p=>p.mode==='giftcard').reduce((a,p)=>a+(+p.amount||0),0); return Math.max(0,Math.round((+S.order.total-pre)*100)/100); },
   payRows(){ return [...document.querySelectorAll('#payRows .pay-row')].map(r=>({mode:r.querySelector('.pm').value,amount:+r.querySelector('.pa').value||0,ref:r.querySelector('.pr').value})); },
   payRecv(){ return POS.payRows().reduce((s,p)=>s+p.amount,0); },
   payCalc(){
-    const tot=+S.order.total, recv=POS.payRecv(), diff=recv-tot;
+    const tot=POS.due(), recv=POS.payRecv(), diff=recv-tot;
     document.getElementById('payRecv').textContent=money(recv);
     document.getElementById('payDiffLbl').textContent=diff>=0?'Change to return':'Still due';
     document.getElementById('payDiff').textContent=money(Math.abs(diff));

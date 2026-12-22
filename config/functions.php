@@ -316,6 +316,22 @@ function planFeatureRegistry(): array {
         'inventory'       => ['label' => 'Inventory & Recipe Costing',      'group' => 'Billing & Stock', 'default' => true],
         'kitchen_tools'   => ['label' => 'Kitchen Stations & Prep Reports', 'group' => 'Billing & Stock', 'default' => true],
         'delivery'        => ['label' => 'Own Delivery & Takeaway Ordering','group' => 'Billing & Stock', 'default' => true],
+        // Growth: marketing, rewards & menu boosters (v1.19)
+        'campaigns'       => ['label' => 'WhatsApp / SMS Campaigns',        'group' => 'Growth', 'default' => true],
+        'auto_messages'   => ['label' => 'Birthday, Anniversary & Win-back Messages', 'group' => 'Growth', 'default' => true],
+        'review_booster'  => ['label' => 'Google Review Booster',           'group' => 'Growth', 'default' => true],
+        'whatsapp_bot'    => ['label' => 'WhatsApp Menu Bot',               'group' => 'Growth', 'default' => true],
+        'gift_cards'      => ['label' => 'Gift Cards / Vouchers',           'group' => 'Growth', 'default' => true],
+        'memberships'     => ['label' => 'Membership / Prepaid Packs',      'group' => 'Growth', 'default' => true],
+        'stamp_card'      => ['label' => 'Stamp Card',                      'group' => 'Growth', 'default' => true],
+        'diner_referral'  => ['label' => 'Customer Refer-a-Friend',         'group' => 'Growth', 'default' => true],
+        'combos'          => ['label' => 'Combos / Meal Builder',           'group' => 'Growth', 'default' => true],
+        'upsell'          => ['label' => 'Upsell Suggestions',              'group' => 'Growth', 'default' => true],
+        'happy_hours'     => ['label' => 'Happy Hours (time-based price)',  'group' => 'Growth', 'default' => true],
+        'dish_info'       => ['label' => 'Calories, Allergens, Spice Choice & Dish Video', 'group' => 'Growth', 'default' => true],
+        'item_reviews'    => ['label' => 'Dish Ratings & Reviews',          'group' => 'Growth', 'default' => true],
+        'smart_search'    => ['label' => 'Smart & Voice Search',            'group' => 'Growth', 'default' => true],
+        'my_orders'       => ['label' => 'My Orders / Favourites (by phone)', 'group' => 'Growth', 'default' => true],
         // Customers & marketing
         'coupons'         => ['label' => 'Discount Coupons',               'group' => 'Customers',  'default' => true],
         'loyalty'         => ['label' => 'Loyalty Points',                 'group' => 'Customers',  'default' => true],
@@ -1089,9 +1105,11 @@ function loadLang(?string $code = null): array {
     global $__lang;
     if ($__lang !== null && $code === null) return $__lang;
     $code = $code ?: ($_SESSION['lang'] ?? getSetting('default_language', 'en'));
-    $code = in_array($code, ['en', 'gu']) ? $code : 'en';
+    $code = in_array($code, ['en', 'gu', 'hi', 'mr', 'ta']) ? $code : 'en';
     $file = LANG_PATH . '/' . $code . '.php';
     $__lang = file_exists($file) ? require $file : [];
+    // v1.19 extra menu languages fall back to English for missing words.
+    if (!in_array($code, ['en', 'gu'], true)) { $__lang = array_merge(require LANG_PATH . '/en.php', $__lang); }
     return $__lang;
 }
 

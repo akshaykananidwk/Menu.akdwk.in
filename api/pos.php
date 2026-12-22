@@ -65,6 +65,7 @@ function posPriceLines(int $tid, array $items): array {
             $v = db_one('SELECT label, price FROM ' . tbl('item_variants') . ' WHERE item_id = :i AND label = :l', [':i' => $itemId, ':l' => $variant]);
             if ($v) { $unit = (float)$v['price']; $variant = $v['label']; } else { $variant = ''; }
         }
+        $unit = growthLineUnit($tid, $it, $unit);   // v1.19 happy hours
         $addons = [];
         foreach ((array)($ci['addons'] ?? []) as $ad) {
             $n = trim((string)(is_array($ad) ? ($ad['name'] ?? '') : $ad));
@@ -144,8 +145,9 @@ try {
             foreach (db_all('SELECT item_id, name, price FROM ' . tbl('item_addons') . " WHERE item_id IN ($in)") as $a) { $add[(int)$a['item_id']][] = ['name' => $a['name'], 'price' => (float)$a['price']]; }
         }
         foreach ($items as &$i) {
-            $i['price'] = (float)(($i['discount_price'] !== null && (float)$i['discount_price'] > 0) ? $i['discount_price'] : $i['price']);
-            $i['variants'] = $var[(int)$i['id']] ?? []; $i['addons'] = $add[(int)$i['id']] ?? [];
+            $i['price'] = growthLineUnit($tid, $i, (float)(($i['discount_price'] !== null && (float)$i['discount_price'] > 0) ? $i['discount_price'] : $i['price']));
+            $i['variants'] = array_map(fn($v) => ['label' => $v['label'], 'price' => growthLineUnit($tid, $i, $v['price'])], $var[(int)$i['id']] ?? []);
+            $i['addons'] = $add[(int)$i['id']] ?? [];
             unset($i['discount_price']);
         }
         unset($i);
@@ -160,7 +162,7 @@ try {
                 'agg_zomato' => (float)tset($tid, 'agg_zomato', '0'), 'agg_swiggy' => (float)tset($tid, 'agg_swiggy', '0'),
             ],
             'features' => ['khata' => planHasFeature($tid, 'khata'), 'aggregators' => planHasFeature($tid, 'aggregators'),
-                           'delivery' => planHasFeature($tid, 'delivery')],
+                           'delivery' => planHasFeature($tid, 'delivery'), 'gift_cards' => planHasFeature($tid, 'gift_cards')],
             'tax' => ['cgst' => (float)$tenant['cgst'], 'sgst' => (float)$tenant['sgst'], 'svc' => (float)$tenant['service_charge']],
         ]);
     }
@@ -311,11 +313,21 @@ try {
         $o = posRecompute($tid, (int)$o['id']);
         $total = (float)$o['total'];
         $allowedModes = ['cash', 'upi', 'card', 'bank', 'online', 'khata'];
+        if (planHasFeature($tid, 'gift_cards')) { $allowedModes[] = 'giftcard'; }   // v1.19
+        // A gift card used while ordering from the menu has already paid part of the bill.
+        $prePaid = round((float)db_val("SELECT COALESCE(SUM(amount),0) FROM " . tbl('order_payments') . " WHERE order_id = :o AND mode = 'giftcard'", [':o' => $o['id']]), 2);
+        $total = max(0, round($total - $prePaid, 2));
         $pays = [];
         foreach ((array)($b['payments'] ?? []) as $p) {
             $mode = (string)($p['mode'] ?? ''); $amt = round((float)($p['amount'] ?? 0), 2);
             if (!in_array($mode, $allowedModes, true) || $amt <= 0) continue;
             if ($mode === 'khata' && !planHasFeature($tid, 'khata')) { jsonError('Khata is not included in your plan.', 403); }
+            if ($mode === 'giftcard') {
+                $gc = giftCardByCode($tid, (string)($p['ref'] ?? ''));
+                if (!$gc) { jsonError('Gift card code not found or expired.'); }
+                if ((float)$gc['balance'] + 0.009 < $amt) { jsonError('Gift card ' . $gc['code'] . ' has only ' . money($gc['balance']) . ' left.'); }
+                $p['ref'] = $gc['code'];
+            }
             $pays[] = ['mode' => $mode, 'amount' => $amt, 'ref' => mb_substr(trim((string)($p['ref'] ?? '')), 0, 120) ?: null];
         }
         if (!$pays && $total > 0) { jsonError('Enter how the bill was paid.'); }
@@ -344,8 +356,15 @@ try {
             }
             khataEntry($tid, $khataId, 'debit', $khataAmt, (int)$o['id'], 'khata', 'Bill ' . $o['order_no']);
         }
-        db_query('DELETE FROM ' . tbl('order_payments') . ' WHERE order_id = :o', [':o' => $o['id']]);
-        foreach ($pays as $p) { db_insert('order_payments', ['order_id' => $o['id'], 'tenant_id' => $tid] + $p); }
+        db_query("DELETE FROM " . tbl('order_payments') . " WHERE order_id = :o AND mode <> 'giftcard'", [':o' => $o['id']]);
+        foreach ($pays as $p) {
+            if ($p['mode'] === 'giftcard') {
+                $gc = giftCardByCode($tid, (string)$p['ref']);
+                if (!$gc || giftCardRedeem($tid, $gc, $p['amount'], (int)$o['id'], 'Bill ' . $o['order_no']) + 0.009 < $p['amount']) { jsonError('Could not use the gift card. Please check its balance.'); }
+            }
+            db_insert('order_payments', ['order_id' => $o['id'], 'tenant_id' => $tid] + $p);
+        }
+        if ($prePaid > 0) { $pays[] = ['mode' => 'giftcard', 'amount' => $prePaid, 'ref' => null]; }
         $modes = array_values(array_unique(array_column($pays, 'mode')));
         $mode = count($modes) === 1 ? $modes[0] : ($modes ? 'split' : 'cash');
         $fullyOnCredit = $khataAmt > 0 && $khataAmt + 0.009 >= $total;

@@ -25,6 +25,16 @@ $L = function(array $row, string $field) use ($lang) {
 // Count total items (for a subtle hero stat)
 $itemCount = 0; foreach ($categories as $c) { $itemCount += count($c['items']); }
 ?>
+<?php
+// v1.19 growth extras (combos, upsell, dish info, ratings, rewards) from r/index.php
+$GX = (isset($menuExtras) && is_array($menuExtras)) ? $menuExtras : [];
+$GX += ['f' => [], 'combos' => [], 'upsell' => [], 'info' => [], 'ratings' => [], 'hh' => [], 'hh_banner' => '', 'items' => [], 'stamp' => null, 'referral' => null];
+$gxVP = []; $gxAP = [];
+foreach (($categories ?? []) as $gxc) { foreach ($gxc['items'] as $gxi) {
+    foreach ($gxi['variants'] ?? [] as $gxv) { $gxVP[(int)$gxi['id']][$gxv['label']] = (float)$gxv['price']; }
+    foreach ($gxi['addons'] ?? [] as $gxa) { $gxAP[(int)$gxi['id']][$gxa['name']] = (float)$gxa['price']; }
+} }
+?>
 <!doctype html>
 <html lang="<?= e($lang) ?>" data-theme="light">
 <head>
@@ -197,6 +207,25 @@ main{padding:6px 16px 10px;}
 
 footer.brand-foot{text-align:center;color:var(--muted);font-size:.76rem;padding:26px 0 30px;}
 footer.brand-foot b{color:var(--ink);font-weight:600;}
+/* v1.19 growth extras */
+.gx-hh{margin:10px 16px 0;padding:9px 13px;border-radius:12px;background:#fff4e5;border:1px solid #ffd8a8;color:#8a4b00;font-size:.84rem;}
+.gx-mic{border:0;background:transparent;color:var(--primary,#e63946);font-size:1.15rem;padding:0 4px;cursor:pointer;}
+.gx-mic.on{animation:gxp 1s infinite;} @keyframes gxp{50%{opacity:.35}}
+.gx-combos{margin-bottom:8px;} .gx-crow{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none;}
+.gx-combo{flex:0 0 190px;background:#fff;border:1px solid var(--line,#e8eaf1);border-radius:16px;padding:10px;cursor:pointer;position:relative;box-shadow:var(--shadow-sm,0 4px 14px rgba(20,24,36,.06));}
+.gx-combo img{width:100%;height:100px;object-fit:cover;border-radius:12px;margin-bottom:6px;}
+.gx-cn{font-weight:700;font-size:.9rem;} .gx-cs{font-size:.72rem;color:var(--muted,#8a90a2);margin:2px 0 4px;}
+.gx-cadd{position:absolute;right:10px;bottom:10px;font-size:.75rem;font-weight:700;color:var(--primary,#e63946);}
+.gx-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.72rem;color:var(--muted,#8a90a2);margin-top:3px;}
+.gx-meta a{color:var(--primary,#e63946);text-decoration:none;font-weight:600;}
+.gx-rt{color:#b7791f;font-weight:700;} .gx-hhtag{background:#fff4e5;color:#8a4b00;border-radius:8px;padding:1px 6px;font-weight:600;}
+.gx-chip{display:inline-block;background:#f2f4f7;border-radius:10px;padding:2px 8px;margin:2px;font-size:.75rem;}
+.gx-box{background:#f8f9fc;border:1px solid #e8eaf1;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.84rem;}
+.gx-up{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0f1f5;}
+.gx-up img{width:44px;height:44px;border-radius:10px;object-fit:cover;}
+.gx-up button{margin-left:auto;border:1px solid var(--primary,#e63946);color:var(--primary,#e63946);background:#fff;border-radius:16px;padding:3px 12px;font-weight:700;font-size:.78rem;}
+.gx-stamps{font-size:1.2rem;letter-spacing:2px;}
+.gx-video{width:100%;border-radius:12px;max-height:240px;background:#000;}
 </style>
 </head>
 <body>
@@ -218,10 +247,12 @@ footer.brand-foot b{color:var(--ink);font-weight:600;}
       </div>
     </div>
     <div class="dropdown">
-      <button class="btn langbtn dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-translate"></i> <?= $lang==='gu'?'ગુ':'EN' ?></button>
+      <?php $mlShort = ['en' => 'EN', 'gu' => 'ગુ', 'hi' => 'हि', 'mr' => 'म', 'ta' => 'த']; $mlList = $menuLangs ?? ['en' => 'English', 'gu' => 'ગુજરાતી']; ?>
+      <button class="btn langbtn dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-translate"></i> <?= e($mlShort[$lang] ?? 'EN') ?></button>
       <ul class="dropdown-menu dropdown-menu-end">
-        <li><a class="dropdown-item" href="?lang=en<?= $tableToken?'&table='.e($tableToken):'' ?>">English</a></li>
-        <li><a class="dropdown-item" href="?lang=gu<?= $tableToken?'&table='.e($tableToken):'' ?>">ગુજરાતી</a></li>
+        <?php foreach ($mlList as $mlK => $mlV): ?>
+        <li><a class="dropdown-item" href="?lang=<?= e($mlK) ?><?= $tableToken?'&table='.e($tableToken):'' ?>"><?= e($mlV) ?></a></li>
+        <?php endforeach; ?>
       </ul>
     </div>
   </div>
@@ -233,6 +264,7 @@ footer.brand-foot b{color:var(--ink);font-weight:600;}
   <div class="act-row">
     <?php if ($planFeat('call_waiter')): ?><button type="button" class="act" onclick="serviceSheet()"><i class="bi bi-bell-fill"></i> <?= $lang==='gu'?'વેઈટર બોલાવો':'Call Waiter' ?></button><?php endif; ?>
     <?php if ($planFeat('reservations')): ?><button type="button" class="act" onclick="bookTable()"><i class="bi bi-calendar-check"></i> <?= $lang==='gu'?'ટેબલ બુક કરો':'Book a Table' ?></button><?php endif; ?>
+    <?php if (!empty($GX['f']['my_orders'])): ?><button type="button" class="act" onclick="myOrders()"><i class="bi bi-person-heart"></i> <?= $lang==='gu'?'મારા ઓર્ડર':'My orders' ?></button><?php endif; ?>
   </div>
   <?php endif; ?>
   <?php if ($tenant['mobile'] || $tenant['whatsapp_no'] || $tenant['maps_url'] || $tenant['google_review_url']): ?>
@@ -244,12 +276,16 @@ footer.brand-foot b{color:var(--ink);font-weight:600;}
   </div>
   <?php endif; ?>
 </header>
+<?php if (!empty($GX['hh_banner'])): ?>
+<div class="gx-hh"><i class="bi bi-clock-history"></i> <b>Happy hours!</b> <?= e($GX['hh_banner']) ?></div>
+<?php endif; ?>
 
 <!-- ===== SEARCH + FILTERS ===== -->
 <div class="searchwrap">
   <div class="searchbox">
     <i class="bi bi-search"></i>
     <input id="search" placeholder="<?= __('search') ?>...">
+    <?php if (!empty($GX['f']['smart_search'])): ?><button type="button" id="voiceBtn" class="gx-mic" style="display:none" title="Search by voice" onclick="voiceSearch()"><i class="bi bi-mic-fill"></i></button><?php endif; ?>
   </div>
 </div>
 <div class="filters">
@@ -271,6 +307,22 @@ footer.brand-foot b{color:var(--ink);font-weight:600;}
   <?php if (empty($categories)): ?>
     <div class="empty-state"><i class="bi bi-journal-x"></i><p class="mt-2">Menu coming soon.</p></div>
   <?php endif; ?>
+  <?php if (!empty($GX['combos'])): ?>
+    <section class="gx-combos">
+      <div class="cat-head"><h2>🍱 <?= $lang==='gu' ? 'કોમ્બો ઓફર' : 'Combos' ?></h2><span class="cnt"><?= count($GX['combos']) ?></span><span class="rule"></span></div>
+      <div class="gx-crow">
+      <?php foreach ($GX['combos'] as $ci => $cb): ?>
+        <div class="gx-combo" <?= $canOrder ? 'onclick="openCombo(' . (int)$ci . ')"' : '' ?>>
+          <?php if ($cb['image']): ?><img src="<?= e($cb['image']) ?>" alt="<?= e($cb['name']) ?>" loading="lazy"><?php endif; ?>
+          <div class="gx-cn"><?= e($cb['name']) ?></div>
+          <div class="gx-cs"><?= e(implode(' + ', array_map(fn($sl) => $sl['title'], $cb['slots']))) ?></div>
+          <div><b><?= e($currency) . number_format($cb['price'], 0) ?></b><?php if ($cb['worth'] > $cb['price']): ?> <span class="strike"><?= e($currency) . number_format($cb['worth'], 0) ?></span><?php endif; ?></div>
+          <?php if ($canOrder): ?><span class="gx-cadd"><?= __('add') ?> +</span><?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endif; ?>
   <?php foreach ($categories as $c): ?>
     <section id="cat<?= (int)$c['id'] ?>" class="cat-section">
       <div class="cat-head">
@@ -283,7 +335,8 @@ footer.brand-foot b{color:var(--ink);font-weight:600;}
         $hasVar = !empty($it['variants']);
         $hasImg = $tenant['show_images'] && $it['image'];
         $off = ($it['discount_price'] > 0 && $it['price'] > 0) ? (int)round(100 - ($it['discount_price']/$it['price']*100)) : 0; ?>
-        <div class="item" data-name="<?= e(strtolower($L($it,'name'))) ?>"
+        <div class="item" data-id="<?= (int)$it['id'] ?>" data-name="<?= e(strtolower($L($it,'name'))) ?>"
+             data-s="<?= e(mb_strtolower(implode(' ', array_filter([$it['name'], $it['name_orig'] ?? '', $it['name_gu'] ?? '', $it['tags'] ?? '', mb_substr((string)($it['description'] ?? ''), 0, 160)])))) ?>"
              data-veg="<?= (int)$it['is_veg'] ?>" data-best="<?= (int)$it['is_bestseller'] ?>"
              data-jain="<?= (int)($it['is_jain'] ?? 0) ?>">
           <div class="info">
@@ -297,6 +350,16 @@ footer.brand-foot b{color:var(--ink);font-weight:600;}
               <?php if ($it['is_new']): ?><span class="badge-soft b-new"><?= __('new') ?></span><?php endif; ?>
             </div>
             <div class="iname"><?= e($L($it,'name')) ?></div>
+            <?php $gxR = $GX['ratings'][(int)$it['id']] ?? null; $gxI = $GX['info'][(int)$it['id']] ?? null;
+              if ($gxR || $gxI || isset($GX['hh'][(int)$it['id']])): ?>
+              <div class="gx-meta">
+                <?php if (isset($GX['hh'][(int)$it['id']])): ?><span class="gx-hhtag">⏰ Happy hour</span><?php endif; ?>
+                <?php if ($gxR): ?><span class="gx-rt">★ <?= e(number_format($gxR[0], 1)) ?> <small>(<?= (int)$gxR[1] ?>)</small></span><?php endif; ?>
+                <?php if ($gxI && $gxI['cal'] !== null): ?><span><?= (int)$gxI['cal'] ?> kcal</span><?php endif; ?>
+                <?php if ($gxI && $gxI['video']): ?><span>▶ Video</span><?php endif; ?>
+                <?php if ($gxR || $gxI): ?><a href="javascript:void(0)" onclick="itemInfo(<?= (int)$it['id'] ?>)">Details</a><?php endif; ?>
+              </div>
+            <?php endif; ?>
             <?php if ($tenant['show_descriptions'] && $L($it,'description')): ?>
               <div class="idesc"><?= e($L($it,'description')) ?></div>
             <?php endif; ?>
@@ -475,6 +538,63 @@ function syncSections(){document.querySelectorAll('.cat-section').forEach(s=>{
   const any=[...s.querySelectorAll('.item')].some(i=>i.style.display!=='none');
   s.style.display=any?'':'none';});}
 
+// ---- v1.19 growth extras: smart / voice search, dish info ----
+const GX=<?= json_encode([
+  'f' => $GX['f'] ?? [], 'combos' => $GX['combos'] ?? [], 'upsell' => (object)($GX['upsell'] ?? []), 'info' => (object)($GX['info'] ?? []),
+  'ratings' => (object)($GX['ratings'] ?? []), 'items' => (object)($GX['items'] ?? []), 'stamp' => $GX['stamp'] ?? null, 'referral' => $GX['referral'] ?? null,
+  'vp' => (object)$gxVP, 'ap' => (object)$gxAP,
+], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP) ?>;
+const GXB='<?= e(BASE_URL) ?>', GXSLUG='<?= e($tenant['slug']) ?>';
+function gxEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function gxNorm(t){ return String(t||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/ph/g,'f').replace(/w/g,'v').replace(/z/g,'j').replace(/q/g,'k').replace(/(sh|kh|gh|bh|dh|th|ch)/g,m=>m[0])
+  .replace(/ee|ii|y/g,'i').replace(/oo|uu/g,'u').replace(/aa/g,'a').replace(/(.)\1+/g,'$1').replace(/[^a-z0-9\u0900-\u0dff ]/g,' '); }
+if(GX.f.smart_search){
+  // Smart search: every word must match name / translation / tags / description, spelling-tolerant.
+  const srch=document.getElementById('search'), fresh=srch.cloneNode(true); srch.parentNode.replaceChild(fresh,srch);
+  document.querySelectorAll('.item').forEach(it=>{ it.dataset.n2=gxNorm(it.dataset.s||it.dataset.name); });
+  fresh.addEventListener('input',function(){
+    const words=gxNorm(this.value).split(/\s+/).filter(Boolean), raw=this.value.toLowerCase().trim();
+    document.querySelectorAll('.item').forEach(it=>{
+      const ok=!words.length||(it.dataset.s||'').includes(raw)||words.every(w=>it.dataset.n2.includes(w));
+      it.style.display=ok?'':'none'; });
+    syncSections();
+    const cb=document.querySelector('.gx-combos'); if(cb) cb.style.display=raw?'none':'';
+  });
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition, vb=document.getElementById('voiceBtn');
+  if(SR&&vb){ vb.style.display='';
+    window.voiceSearch=function(){
+      const r=new SR(); r.lang=({gu:'gu-IN',hi:'hi-IN',mr:'mr-IN',ta:'ta-IN'})['<?= e($lang) ?>']||'en-IN'; r.interimResults=false;
+      vb.classList.add('on'); r.onresult=e=>{ const t=e.results[0][0].transcript; fresh.value=t; fresh.dispatchEvent(new Event('input')); };
+      r.onend=()=>vb.classList.remove('on'); r.onerror=()=>vb.classList.remove('on'); r.start(); };
+  }
+}
+function gxInfoHtml(id){
+  const inf=GX.info[id], rt=GX.ratings[id]; let h='';
+  if(inf){
+    if(inf.video){ const yt=inf.video.match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/);
+      h+=yt?`<iframe class="gx-video" style="aspect-ratio:16/9;border:0" src="https://www.youtube-nocookie.com/embed/${yt[1]}" allowfullscreen loading="lazy"></iframe>`
+           :`<video class="gx-video" src="${gxEsc(inf.video.startsWith('/')?GXB+inf.video:inf.video)}" controls playsinline preload="metadata"></video>`; }
+    const bits=[]; if(inf.cal!=null) bits.push('🔥 '+inf.cal+' kcal'); if(inf.serves) bits.push('🍽️ Serves '+gxEsc(inf.serves));
+    if(bits.length) h+=`<div class="mt-2">${bits.map(b=>`<span class="gx-chip">${b}</span>`).join('')}</div>`;
+    if(inf.allergens&&inf.allergens.length) h+=`<div class="small mt-1"><b>Contains:</b> ${inf.allergens.map(gxEsc).join(', ')}</div>`;
+  }
+  if(rt) h+=`<div class="mt-2"><span class="gx-rt">★ ${rt[0]}</span> <small class="text-muted">(${rt[1]} ratings)</small><div id="gxRevs" class="small mt-1"></div></div>`;
+  return h;
+}
+function gxLoadReviews(id){
+  if(!GX.ratings[id]) return;
+  fetch(GXB+'/api/diner.php?action=reviews&slug='+encodeURIComponent(GXSLUG)+'&item_id='+id).then(r=>r.json()).then(res=>{
+    const b=document.getElementById('gxRevs'); if(!b||!res.data) return;
+    b.innerHTML=res.data.reviews.filter(x=>x.comment).slice(0,5).map(x=>`<div class="border-top py-1"><span class="gx-rt">${'★'.repeat(x.rating)}</span> ${gxEsc(x.comment)} <span class="text-muted">— ${gxEsc(x.name)}</span></div>`).join('');
+  }).catch(()=>{});
+}
+window.itemInfo=function(id){
+  const it=GX.items[id]||{name:''};
+  showModal(it.name,(it.img?`<img src="${gxEsc(it.img)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px">`:'')+(gxInfoHtml(id)||'<div class="text-muted">No extra details.</div>'),null);
+  gxLoadReviews(id);
+};
+
 <?php if ($canOrder): ?>
 // ---- Cart (in-memory) ----
 const CURRENCY='<?= e($currency) ?>';
@@ -496,7 +616,11 @@ function openItem(it){
   let ahtml='';
   if(it.addons&&it.addons.length){ahtml='<div class="sheet-sec"><span class="lbl">Add-ons</span>'+
     it.addons.map((a,i)=>`<label class="opt"><input class="form-check-input addon-chk" type="checkbox" value="${i}"><span class="oname">${a.name}</span><span class="oprice">+${money(a.price)}</span></label>`).join('')+'</div>';}
-  const html=`${vhtml}${ahtml}
+  const ginf=GX.info[it.id]||null;
+  const shtml=(ginf&&ginf.spice)?'<div class="sheet-sec"><span class="lbl">Spice level</span><div class="d-flex flex-wrap gap-2">'+
+    ['Mild','Medium','Spicy','Extra spicy'].map((s,i)=>`<label class="opt" style="flex:1;min-width:45%"><input class="form-check-input" type="radio" name="gxspice" value="${s}" ${i===1?'checked':''}><span class="oname">${['🙂','🌶️','🌶️🌶️','🔥'][i]} ${s}</span></label>`).join('')+'</div></div>':'';
+  const ihtml=gxInfoHtml(it.id);
+  const html=`${ihtml?'<div class="sheet-sec">'+ihtml+'</div>':''}${vhtml}${ahtml}${shtml}
     <div class="sheet-sec"><span class="lbl">Special instructions</span>
       <input id="itemNotes" class="fld" placeholder="e.g. less spicy, no onion"></div>
     <div class="sheet-sec"><span class="lbl">Quantity</span>
@@ -509,10 +633,47 @@ function openItem(it){
     if(vr){variant=it.variants[vr.value];price=variant.price;}
     let addons=[];document.querySelectorAll('.addon-chk:checked').forEach(c=>{const a=it.addons[c.value];addons.push(a);price+=a.price;});
     const qty=Math.max(1,parseInt(document.getElementById('itemQty').textContent)||1);
-    cart.push({id:it.id,name:it.name,variant:variant?variant.label:null,addons:addons,qty,price,notes:document.getElementById('itemNotes').value});
+    const sp=document.querySelector('input[name=gxspice]:checked');
+    const line={id:it.id,name:it.name,variant:variant?variant.label:null,addons:addons,qty,price,notes:document.getElementById('itemNotes').value};
+    if(sp) line.spice=sp.value;
+    cart.push(line);
+    renderCart();bsModal.hide();
+    gxUpsell(it.id);
+  },'<?= __('add_to_cart') ?>');
+  gxLoadReviews(it.id);
+}
+// ---- Upsell: "Add these too?" after adding a dish ----
+function gxUpsell(id){
+  if(!GX.f.upsell) return;
+  const inCart=new Set(cart.map(c=>+c.id));
+  const list=(GX.upsell[id]||[]).map(x=>GX.items[x]).filter(x=>x&&x.avail&&!x.hasopt&&!inCart.has(+x.id)).slice(0,4);
+  if(!list.length) return;
+  setTimeout(()=>{
+    showModal('<?= $lang==='gu' ? 'આ પણ ઉમેરશો?' : 'Add these too?' ?>',list.map(x=>`<div class="gx-up">${x.img?`<img src="${gxEsc(x.img)}">`:''}<div><div style="font-weight:600">${gxEsc(x.name)}</div><div class="small text-muted">${money(x.price)}</div></div>
+      <button type="button" onclick="gxQuickAdd(${x.id},this)">+ <?= __('add') ?></button></div>`).join(''),null);
+  },350);
+}
+window.gxQuickAdd=function(id,btn){
+  const x=GX.items[id]; if(!x) return;
+  const ex=cart.find(c=>+c.id===+id&&!c.variant&&!(c.addons||[]).length&&!c.combo_id);
+  if(ex) ex.qty++; else cart.push({id:x.id,name:x.name,variant:null,addons:[],qty:1,price:x.price,notes:''});
+  renderCart(); if(btn){ btn.disabled=true; btn.textContent='✓'; }
+};
+// ---- Combo / meal builder ----
+window.openCombo=function(i){
+  const c=GX.combos[i]; if(!c) return;
+  const html=(c.description?`<div class="small text-muted mb-2">${gxEsc(c.description)}</div>`:'')+c.slots.map((s,k)=>`<div class="sheet-sec"><span class="lbl">${gxEsc(s.title)}</span>`+
+    s.items.map((o,j)=>`<label class="opt"><input class="form-check-input" type="radio" name="cslot${k}" value="${o.id}" ${j===0?'checked':''}><span class="oname">${gxEsc(o.name)}</span></label>`).join('')+'</div>').join('')+
+    `<div class="sheet-sec"><span class="lbl">Quantity</span><div class="qtyrow"><span style="font-weight:600">${money(c.price)} each</span>
+      <div class="qtystep"><button type="button" onclick="qStep(-1)">−</button><span id="itemQty">1</span><button type="button" onclick="qStep(1)">+</button></div></div></div>`;
+  showModal('🍱 '+c.name,html,()=>{
+    const picks=c.slots.map((s,k)=>+(document.querySelector(`input[name=cslot${k}]:checked`)||{}).value);
+    const names=picks.map((p,k)=>(c.slots[k].items.find(o=>o.id===p)||{}).name||'');
+    const qty=Math.max(1,parseInt(document.getElementById('itemQty').textContent)||1);
+    cart.push({combo_id:c.id,picks,id:picks[0],name:'🍱 '+c.name,variant:names.join(' + '),addons:[],qty,price:c.price,notes:''});
     renderCart();bsModal.hide();
   },'<?= __('add_to_cart') ?>');
-}
+};
 window.qStep=function(d){const el=document.getElementById('itemQty');el.textContent=Math.max(1,(parseInt(el.textContent)||1)+d);};
 function renderCart(){
   const count=cart.reduce((s,c)=>s+c.qty,0);
@@ -537,7 +698,7 @@ function maybeShowReorder(){
     '<button id="reorderBtn" style="flex-shrink:0;background:var(--primary,#e63946);color:#fff;border:0;border-radius:20px;padding:7px 16px;font-size:.8rem;font-weight:700;cursor:pointer"><?= $lang==='gu' ? 'ઉમેરો' : 'Add' ?></button>';
   const main=document.querySelector('main'); if(main) main.insertBefore(bar,main.firstChild);
   bar.querySelector('#reorderBtn').addEventListener('click',()=>{
-    cart=last.items.map(i=>({id:i.id,name:i.name,variant:i.variant||null,addons:i.addons||[],qty:i.qty||1,price:i.price,notes:i.notes||''}));
+    cart=last.items.map(i=>Object.assign({},i,{id:i.id,name:i.name,variant:i.variant||null,addons:i.addons||[],qty:i.qty||1,price:i.price,notes:i.notes||''}));
     renderCart(); openCart();
     const n=document.getElementById('custName'), m=document.getElementById('custMobile');
     if(n&&last.name) n.value=last.name; if(m&&last.mobile){ m.value=last.mobile; if(typeof loyaltyCheck==='function') loyaltyCheck(); }
@@ -548,7 +709,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','
 function openCart(){
   if(!cart.length){couponCode='';couponDiscount=0;return;}
   const rows=cart.map((c,i)=>`<div class="cart-line">
-    <div><div class="cn">${c.name}</div><div class="csub">${c.variant?c.variant+' · ':''}${c.qty} × ${money(c.price)}</div></div>
+    <div><div class="cn">${c.name}</div><div class="csub">${c.variant?c.variant+' · ':''}${c.spice?'🌶️ '+c.spice+' · ':''}${c.qty} × ${money(c.price)}</div></div>
     <div class="d-flex align-items-center gap-2"><b>${money(c.qty*c.price)}</b><button class="cx" onclick="cart.splice(${i},1);renderCart();bsModal.hide();openCart();">×</button></div></div>`).join('');
   const subtotal=cartSubtotal();
   const form=`${rows}
@@ -563,8 +724,12 @@ function openCart(){
     <div class="totrow" id="grandRow"><span>Total</span><span id="grandTotal">${money(subtotal)}</span></div>
     <div class="mt-3">
     <input id="custName" class="fld" placeholder="<?= __('your_name') ?>">
-    <input id="custMobile" class="fld" placeholder="Mobile number" inputmode="numeric" oninput="loyaltyCheck()">
+    <input id="custMobile" class="fld" placeholder="Mobile number" inputmode="numeric" oninput="loyaltyCheck();gxRewards()">
     <div id="loyaltyBox" class="small"></div>
+    <div id="gxRewardBox" class="small"></div>
+    ${GX.referral?`<div class="d-flex gap-2"><input id="gxRef" class="fld mb-0 text-uppercase" placeholder="Friend's invite code (first order)" value="${gxEsc(gxRefCode)}" style="flex:1"><button type="button" class="btn btn-outline-dark btn-sm px-3" onclick="gxRefCheck()">Apply</button></div><div id="gxRefMsg" class="small mt-1 mb-2"></div>`:''}
+    ${GX.f.gift_cards?`<div class="d-flex gap-2"><input id="gxGift" class="fld mb-0 text-uppercase" placeholder="Gift card code (optional)" value="${gxEsc(gxGiftCode)}" style="flex:1"><button type="button" class="btn btn-outline-dark btn-sm px-3" onclick="gxGiftCheck()">Check</button></div><div id="gxGiftMsg" class="small mt-1 mb-2"></div>`:''}
+    ${GX.f.my_orders?`<details class="small mb-2"><summary style="cursor:pointer;color:#667085">🎂 Add your birthday for a treat (optional)</summary><input id="gxBday" type="date" class="fld mt-1"></details>`:''}
     <select id="orderType" class="fld">
       <option value="dinein">Dine-in</option><option value="takeaway">Takeaway</option><option value="delivery">Delivery</option></select>
     <div id="dlBox"></div></div>`;
@@ -573,6 +738,8 @@ function openCart(){
   // Re-validate any previously applied code against the current subtotal.
   if(couponCode){ applyCoupon(true); }
   loyaltyRedeem=0; loyaltyState.on=false; loyaltyCheck();
+  gxRewardEst=0; gxPrefill(); gxRewards();
+  if(gxRefCode) gxRefCheck(true);
 }
 // ---- Book a table ----
 function bookTable(){
@@ -657,7 +824,7 @@ function updateCartTotals(){
   const subtotal=cartSubtotal();
   const sub=document.getElementById('cartSub'); if(sub) sub.textContent=money(subtotal);
   const dr=document.getElementById('discRow'), da=document.getElementById('discAmt'), gt=document.getElementById('grandTotal');
-  const totalDisc=couponDiscount+(loyaltyRedeem||0);
+  const totalDisc=couponDiscount+(loyaltyRedeem||0)+(gxRewardEst||0);
   if(totalDisc>0){ if(dr) dr.style.display=''; if(da) da.textContent='−'+money(totalDisc); }
   else { if(dr) dr.style.display='none'; }
   const grand=Math.max(0,subtotal-totalDisc)+(dlCharge||0);
@@ -690,6 +857,7 @@ function placeOrder(){
   const payload={slug:SLUG,table_token:TABLE_TOKEN,customer_name:name,
     customer_mobile:document.getElementById('custMobile').value,order_type:document.getElementById('orderType').value,
     coupon_code:couponCode,redeem_points:(loyaltyState.on?1:0),items:cart};
+  gxPayload(payload);
   const dlErr=dlPayload(payload); if(dlErr){ alert(dlErr); return; }
   const okb=document.getElementById('modalOk');okb.disabled=true;okb.textContent='Placing…';
   fetch('<?= e(BASE_URL) ?>/api/order.php?action=place',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
@@ -709,6 +877,8 @@ function showFeedback(orderId,data){
   if(data.points_used>0){ pts+=`<div style="color:#1a7f37;font-weight:600">🎁 ${data.points_used} points redeemed</div>`; }
   if(data.points_earned>0){ pts+=`<div style="background:#fff6e5;border:1px solid #ffe0a3;border-radius:12px;padding:8px 12px;margin:8px auto;display:inline-block">⭐ You earned <b>${data.points_earned}</b> points!`+
     (data.points_balance!=null?` <span style="color:#8a90a2">Balance: ${data.points_balance}</span>`:'')+`</div>`; }
+  if(data.saved>0){ pts+=`<div style="color:#1a7f37;font-weight:600">🎁 You saved ${money(data.saved)} with your rewards</div>`; }
+  if(data.gift_used>0){ pts+=`<div class="gx-box">🎁 Gift card used: <b>${money(data.gift_used)}</b>${data.due>0?' · Still to pay: <b>'+money(data.due)+'</b>':' · Fully paid ✓'}</div>`; }
   let payBtn='';
   if(data.pay_online && data.total>0){
     payBtn=`<button id="payNowBtn" class="btn btn-success w-100 mb-3" style="padding:12px;font-weight:700;font-size:1rem"
@@ -722,6 +892,7 @@ function showFeedback(orderId,data){
     ${payBtn}
     ${data.scheduled_for?`<div class="mb-2" style="color:#b54708;font-weight:600">⏰ Scheduled for ${esc(new Date(data.scheduled_for.replace(' ','T')).toLocaleString('en-IN',{weekday:'short',hour:'numeric',minute:'2-digit'}))}</div>`:''}
     ${data.track_url?`<a href="${esc(data.track_url)}" target="_blank" class="btn btn-outline-dark w-100 mb-3" style="padding:10px;font-weight:600">📍 Track your order</a>`:''}
+    ${(GX.f.item_reviews&&data.token)?`<a href="${GXB}/r/review.php?t=${esc(data.token)}" target="_blank" class="btn btn-outline-warning w-100 mb-3" style="padding:10px;font-weight:600">⭐ Rate the dishes</a>`:''}
     <p class="text-muted mb-3"><?= __('rate_experience') ?></p>
     <div class="stars-wrap" id="stars">${[1,2,3,4,5].map(s=>`<i class="bi bi-star star" data-s="${s}" onclick="rate(${s},${orderId})"></i>`).join('')}</div></div>`;
   showModal('Thank you!',html,null);
@@ -839,6 +1010,151 @@ function dlPayload(p){
   const o=document.getElementById('dlOtp'); if(o&&o.value) p.otp=o.value.trim();
   return '';
 }
+// ---- v1.19 rewards in the cart: invite code, gift card, membership packs, stamp card ----
+let gxRefCode='', gxGiftCode='', gxRewardEst=0, gxMe=null, gxRefOk=false, gxRewardTimer;
+try{ const u=new URLSearchParams(location.search).get('ref'); if(u) localStorage.setItem('akRef_'+SLUG,u.toUpperCase()); gxRefCode=localStorage.getItem('akRef_'+SLUG)||''; }catch(e){}
+function gxDiner(){ try{ return JSON.parse(localStorage.getItem('akDiner_'+SLUG)||'null'); }catch(e){ return null; } }
+function gxPrefill(){ const d=gxDiner(), m=document.getElementById('custMobile'), n=document.getElementById('custName');
+  if(d&&m&&!m.value){ m.value=d.mobile; if(n&&!n.value&&d.name) n.value=d.name; loyaltyCheck(); } }
+window.gxRefCheck=function(silent){
+  const i=document.getElementById('gxRef'), msg=document.getElementById('gxRefMsg'); if(!i) return;
+  const code=i.value.trim().toUpperCase(); gxRefOk=false;
+  if(!code){ if(msg) msg.innerHTML=''; gxRefCode=''; return; }
+  fetch(GXB+'/api/diner.php?action=ref_check&slug='+encodeURIComponent(SLUG)+'&code='+encodeURIComponent(code)).then(r=>r.json()).then(res=>{
+    gxRefOk=res.status==='success'; gxRefCode=gxRefOk?code:'';
+    if(msg) msg.innerHTML=gxRefOk?'<span style="color:#1a7f37">✓ '+gxEsc(res.message)+' (if this is your first order)</span>':(silent?'':'<span style="color:#e23744">'+gxEsc(res.message)+'</span>');
+  }).catch(()=>{});
+};
+window.gxGiftCheck=function(){
+  const i=document.getElementById('gxGift'), msg=document.getElementById('gxGiftMsg'); if(!i) return;
+  const code=i.value.trim().toUpperCase(); gxGiftCode='';
+  if(!code){ msg.innerHTML=''; return; }
+  fetch(GXB+'/api/diner.php?action=gift_check&slug='+encodeURIComponent(SLUG)+'&code='+encodeURIComponent(code)).then(r=>r.json()).then(res=>{
+    if(res.status==='success'){ gxGiftCode=code; msg.innerHTML='<span style="color:#1a7f37">✓ '+gxEsc(res.message)+' — it will pay your bill.</span>'; }
+    else msg.innerHTML='<span style="color:#e23744">'+gxEsc(res.message)+'</span>';
+  }).catch(()=>{});
+};
+/** Packs / stamp reward need the guest's verified number (My orders). */
+window.gxRewards=function(){
+  const box=document.getElementById('gxRewardBox'); if(!box) return;
+  const d=gxDiner(), m=(document.getElementById('custMobile').value||'').replace(/\D/g,'').slice(-10);
+  gxRewardEst=0;
+  if(!d||d.mobile!==m){ box.innerHTML=''; updateCartTotals(); return; }
+  clearTimeout(gxRewardTimer);
+  gxRewardTimer=setTimeout(()=>gxFetchMe().then(me=>{
+    if(!me){ box.innerHTML=''; return; }
+    let h='';
+    (me.packs||[]).forEach(p=>{ const ln=cart.find(c=>+c.id===+p.item_id&&!c.combo_id); if(!ln||p.today<1) return;
+      h+=`<label class="gx-box d-flex gap-2" style="cursor:pointer"><input type="checkbox" class="gxPack" data-v="${Math.min(p.today,ln.qty)*ln.price}" checked onchange="gxEst()"> <span>🎟️ Use <b>${gxEsc(p.plan)}</b> for ${Math.min(p.today,ln.qty)} × ${gxEsc(p.item)} (${p.left} left)</span></label>`; });
+    const st=me.stamps; if(st&&st.balance>=st.target){
+      h+=`<label class="gx-box d-flex gap-2" style="cursor:pointer"><input type="checkbox" id="gxStamp" checked onchange="gxEst()"> <span>🏅 Stamp card full! Use reward: <b>${gxEsc(st.reward)}</b></span></label>`; }
+    else if(st){ h+=`<div class="text-muted mb-1">🏅 Stamps: ${st.balance}/${st.target}</div>`; }
+    box.innerHTML=h; gxEst();
+  }),300);
+};
+function gxFetchMe(){
+  const d=gxDiner(); if(!d) return Promise.resolve(null);
+  if(gxMe) return Promise.resolve(gxMe);
+  return fetch(GXB+'/api/diner.php?action=me&slug='+encodeURIComponent(SLUG)+'&token='+encodeURIComponent(d.token)).then(r=>r.json()).then(res=>{
+    if(res.status==='success'){ gxMe=res.data; return gxMe; }
+    if(res.data&&res.data.relogin){ localStorage.removeItem('akDiner_'+SLUG); }
+    return null; }).catch(()=>null);
+}
+window.gxEst=function(){
+  let v=0; document.querySelectorAll('.gxPack:checked').forEach(x=>v+=+x.dataset.v||0);
+  const s=document.getElementById('gxStamp');
+  if(s&&s.checked&&gxMe&&gxMe.stamps){ const r=String(gxMe.stamps.reward||''); const mm=r.match(/[\d,.]+/); if(mm&&/off/i.test(r)) v+=parseFloat(mm[0].replace(/,/g,''))||0; }
+  gxRewardEst=Math.min(v,cartSubtotal()); updateCartTotals();
+};
+function gxPayload(p){
+  const d=gxDiner();
+  if(d&&p.customer_mobile&&p.customer_mobile.replace(/\D/g,'').slice(-10)===d.mobile){
+    p.diner_token=d.token;
+    if(document.querySelector('.gxPack:checked')) p.use_membership=1;
+    const s=document.getElementById('gxStamp'); if(s&&s.checked) p.use_stamp=1;
+  }
+  const r=document.getElementById('gxRef'); if(r&&r.value.trim()) p.ref_code=r.value.trim().toUpperCase();
+  const g=document.getElementById('gxGift'); if(g&&g.value.trim()) p.gift_code=g.value.trim().toUpperCase();
+  const b=document.getElementById('gxBday'); if(b&&b.value) p.birthday=b.value;
+  gxMe=null;
+}
+// ---- My orders: OTP login, reorder, favourites, stamps, packs, invite ----
+window.myOrders=function(){
+  const d=gxDiner();
+  if(!d){
+    showModal('<?= $lang==='gu' ? 'મારા ઓર્ડર' : 'My orders' ?>',`<p class="small text-muted">See your past orders, reorder in one tap, and your rewards. We'll send a code to your WhatsApp.</p>
+      <input id="gxM" class="fld" inputmode="numeric" placeholder="Mobile number">
+      <button type="button" class="btn btn-outline-success w-100 mb-2" id="gxSend" onclick="gxOtp()">Send code on WhatsApp</button>
+      <input id="gxO" class="fld" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="display:none">`,gxVerify,'Verify');
+    return;
+  }
+  gxMe=null;
+  showModal('<?= $lang==='gu' ? 'મારા ઓર્ડર' : 'My orders' ?>','<div class="text-center text-muted py-4">Loading…</div>',null);
+  gxFetchMe().then(me=>{
+    if(!me){ myOrders(); return; }
+    let h='';
+    if(me.stamps){ const s=me.stamps; h+=`<div class="gx-box"><b>🏅 ${gxEsc(s.title||'Stamp card')}</b><div class="gx-stamps">${'●'.repeat(Math.min(s.balance,s.target))}${'○'.repeat(Math.max(0,s.target-s.balance))}</div><div class="small">${s.balance}/${s.target} · Reward: ${gxEsc(s.reward)}</div></div>`; }
+    if(me.points!=null) h+=`<div class="gx-box">⭐ Loyalty points: <b>${me.points}</b></div>`;
+    (me.packs||[]).forEach(p=>h+=`<div class="gx-box">🎟️ <b>${gxEsc(p.plan)}</b> — ${p.left} × ${gxEsc(p.item)} left · till ${gxEsc(p.expires_on)}</div>`);
+    (me.gifts||[]).forEach(g=>h+=`<div class="gx-box">🎁 Gift card <b>${gxEsc(g.code)}</b> — ${money(g.balance)} <button type="button" class="btn btn-sm btn-link p-0" onclick="gxGiftCode='${gxEsc(g.code)}';bsModal.hide();">use</button></div>`);
+    if(me.referral){ const msg=encodeURIComponent('Try '+document.title.split('|')[0].trim()+'! '+me.referral.friend_text+' on your first order with my code '+me.referral.code+': '+me.referral.link);
+      h+=`<div class="gx-box">🤝 <b>Invite friends</b> — they get ${gxEsc(me.referral.friend_text)}, you get ${gxEsc(me.referral.reward_text)}.<br>Your code: <b>${gxEsc(me.referral.code)}</b>
+        <a class="btn btn-sm btn-success mt-1 w-100" target="_blank" href="https://wa.me/?text=${msg}"><i class="bi bi-whatsapp"></i> Share on WhatsApp</a></div>`; }
+    const fav=(me.favourites||[]).map(id=>GX.items[id]).filter(x=>x&&x.avail);
+    if(fav.length) h+=`<div class="fw-bold mt-2">❤️ Your favourites</div>`+fav.map(x=>`<div class="gx-up">${x.img?`<img src="${gxEsc(x.img)}">`:''}<div>${gxEsc(x.name)}<div class="small text-muted">${money(x.price)}</div></div>`+
+      (x.hasopt?`<button type="button" onclick="bsModal.hide();document.querySelector('.item[data-id=&quot;${x.id}&quot;]')?.scrollIntoView({behavior:'smooth',block:'center'})">See</button>`:`<button type="button" onclick="gxQuickAdd(${x.id},this)">+ <?= __('add') ?></button>`)+`</div>`).join('');
+    if((me.orders||[]).length) h+=`<div class="fw-bold mt-3">🧾 Recent orders</div>`+me.orders.map((o,k)=>`<div class="gx-box"><div class="d-flex"><b>#${gxEsc(o.order_no)}</b><span class="ms-auto">${money(o.total)}</span></div>
+      <div class="small text-muted">${gxEsc(o.created_at.slice(0,16))} · ${gxEsc(o.status)}</div><div class="small">${o.items.map(i=>gxEsc(i.qty+'× '+i.item_name)).join(', ')}</div>
+      <button type="button" class="btn btn-sm btn-dark mt-1" onclick="gxReorder(${k})"><i class="bi bi-arrow-repeat"></i> Order again</button></div>`).join('');
+    else h+='<div class="text-muted small mt-2">No orders yet with this number.</div>';
+    const p=me.profile||{};
+    h+=`<details class="mt-3"><summary class="fw-bold" style="cursor:pointer">👤 My details</summary>
+      <input id="gxPn" class="fld mt-2" placeholder="Name" value="${gxEsc(p.name)}">
+      <label class="small">Birthday</label><input id="gxPb" type="date" class="fld" value="${gxEsc(p.birthday||'')}">
+      <label class="small">Anniversary</label><input id="gxPa" type="date" class="fld" value="${gxEsc(p.anniversary||'')}">
+      <label class="small d-flex gap-2 mb-2"><input type="checkbox" id="gxPo" ${+p.opt_out?'checked':''}> Don't send me offers</label>
+      <button type="button" class="btn btn-sm btn-primary" onclick="gxProfile()">Save</button>
+      <button type="button" class="btn btn-sm btn-link text-danger" onclick="gxLogout()">Log out</button></details>`;
+    document.querySelector('#akModal .modal-body').innerHTML=h;
+  });
+};
+window.gxOtp=function(){
+  const m=(document.getElementById('gxM').value||'').replace(/\D/g,'').slice(-10);
+  if(m.length<10){ alert('Enter your 10-digit mobile number.'); return; }
+  const b=document.getElementById('gxSend'); b.disabled=true;
+  fetch(GXB+'/api/diner.php?action=otp_send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:SLUG,mobile:m})}).then(r=>r.json()).then(res=>{
+    alert(res.message||''); if(res.status==='success'){ document.getElementById('gxO').style.display=''; document.getElementById('gxO').focus(); }
+    setTimeout(()=>{b.disabled=false;},30000);
+  }).catch(()=>{ b.disabled=false; });
+};
+function gxVerify(){
+  const m=(document.getElementById('gxM').value||'').replace(/\D/g,'').slice(-10), o=(document.getElementById('gxO').value||'').trim();
+  if(!o){ gxOtp(); return; }
+  fetch(GXB+'/api/diner.php?action=otp_verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:SLUG,mobile:m,otp:o})}).then(r=>r.json()).then(res=>{
+    if(res.status!=='success'){ alert(res.message||'Wrong code'); return; }
+    localStorage.setItem('akDiner_'+SLUG,JSON.stringify({token:res.data.token,mobile:res.data.mobile})); gxMe=null; myOrders();
+  }).catch(()=>alert('Network error'));
+}
+window.gxReorder=function(k){
+  const o=gxMe&&gxMe.orders[k]; if(!o) return; let skipped=0;
+  o.items.forEach(i=>{
+    const x=GX.items[i.item_id]; if(!x||!x.avail||String(i.item_name).indexOf('🍱')===0){ skipped++; return; }
+    let price=x.price, variant=null, addons=[];
+    if(i.variant_label){ const vp=(GX.vp[i.item_id]||{})[i.variant_label]; if(vp==null){ skipped++; return; } price=vp; variant=i.variant_label; }
+    try{ (JSON.parse(i.addons_json||'[]')||[]).forEach(a=>{ const ap=(GX.ap[i.item_id]||{})[a.name]; if(ap!=null){ addons.push({id:a.id,name:a.name,price:ap}); price+=ap; } }); }catch(e){}
+    cart.push({id:x.id,name:x.name,variant,addons,qty:+i.qty||1,price,notes:''});
+  });
+  renderCart(); bsModal.hide(); if(skipped) alert(skipped+' item(s) are not available now.'); if(cart.length) setTimeout(openCart,400);
+};
+window.gxProfile=function(){
+  const d=gxDiner(); if(!d) return;
+  fetch(GXB+'/api/diner.php?action=profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:SLUG,token:d.token,name:document.getElementById('gxPn').value,
+    birthday:document.getElementById('gxPb').value,anniversary:document.getElementById('gxPa').value,opt_out:document.getElementById('gxPo').checked?1:0})}).then(r=>r.json()).then(res=>alert(res.message||''));
+};
+window.gxLogout=function(){
+  const d=gxDiner(); if(d) fetch(GXB+'/api/diner.php?action=logout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:SLUG,token:d.token})}).catch(()=>{});
+  localStorage.removeItem('akDiner_'+SLUG); gxMe=null; bsModal.hide();
+};
 maybeShowReorder();
 <?php endif; ?>
 

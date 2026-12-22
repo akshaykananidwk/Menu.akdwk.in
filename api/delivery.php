@@ -150,7 +150,7 @@ try {
         }
         tsetSave($tid, 'dl_slot_min', (string)max(15, min(120, (int)($_POST['slot_minutes'] ?? 30))));
         tsetSave($tid, 'dl_prep_min', (string)max(0, min(240, (int)($_POST['prep_minutes'] ?? 30))));
-        tsetSave($tid, 'dl_days_ahead', (string)max(0, min(7, (int)($_POST['days_ahead'] ?? 1))));
+        tsetSave($tid, 'dl_days_ahead', (string)max(0, min(30, (int)($_POST['days_ahead'] ?? 1))));
         $lat = (float)($_POST['lat'] ?? 0); $lng = (float)($_POST['lng'] ?? 0);
         if ($lat && $lng) { tsetSave($tid, 'dl_lat', (string)$lat); tsetSave($tid, 'dl_lng', (string)$lng); }
         jsonSuccess('Delivery settings saved.');

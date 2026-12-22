@@ -34,13 +34,17 @@ if ($tenant['status'] !== 'active' || ($tenant['expiry_date'] && $tenant['expiry
 }
 
 // ---- Language switch ---------------------------------------------------------
-if (isset($_GET['lang']) && in_array($_GET['lang'], ['en', 'gu'])) {
+// v1.19: Hindi / Marathi / Tamil when the restaurant switched them on.
+$menuLangs = ['en' => 'English', 'gu' => 'ગુજરાતી'];
+try { $menuLangs = tenantMenuLangs((int)$tenant['id']); } catch (Throwable $e) { }
+if (isset($_GET['lang']) && isset($menuLangs[$_GET['lang']])) {
     $_SESSION['public_lang'] = $_GET['lang'];
     // Redirect to clean URL preserving context.
     $back = strtok($_SERVER['REQUEST_URI'], '?');
     redirect($back . ($token ? '?table=' . urlencode($token) : ''));
 }
 $lang = $_SESSION['public_lang'] ?? ($tenant['language'] ?: 'en');
+if (!isset($menuLangs[$lang])) { $lang = $tenant['language'] ?: 'en'; }
 // Plan feature: without Multi-language the menu stays in the restaurant's own language.
 $multiLang = planHasFeature((int)$tenant['id'], 'multi_language');
 if (!$multiLang) { $lang = $tenant['language'] ?: 'en'; }
@@ -51,6 +55,9 @@ recordMenuView((int)$tenant['id']);
 
 // ---- Build menu + template context ------------------------------------------
 $menuData     = getTenantMenu((int)$tenant['id'], true);
+// v1.19: happy-hour prices, translations, combos, upsell, dish info, ratings (Modern design shows the extras).
+$menuExtras   = [];
+try { $menuExtras = growthMenuExtras((int)$tenant['id'], $menuData, $lang); } catch (Throwable $e) { error_log('menu extras: ' . $e->getMessage()); }
 $menu         = $menuData;                       // templates read $menu['tenant'], $menu['categories']
 $categories   = $menuData['categories'];
 $orderingMode = $tenant['ordering_mode'];

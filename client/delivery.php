@@ -69,7 +69,7 @@ $tpl = db_val('SELECT tp.folder FROM ' . tbl('tenants') . ' t LEFT JOIN ' . tbl(
         <div class="row g-2">
           <div class="col-4"><label class="form-label small mb-0">Slot every (min)</label><input name="slot_minutes" type="number" class="form-control form-control-sm" value="<?= (int)$c['slot_minutes'] ?>"></div>
           <div class="col-4"><label class="form-label small mb-0">Prep time (min)</label><input name="prep_minutes" type="number" class="form-control form-control-sm" value="<?= (int)$c['prep_minutes'] ?>"></div>
-          <div class="col-4"><label class="form-label small mb-0">Days ahead</label><input name="days_ahead" type="number" min="0" max="7" class="form-control form-control-sm" value="<?= (int)$c['days_ahead'] ?>"></div>
+          <div class="col-4"><label class="form-label small mb-0">Days ahead</label><input name="days_ahead" type="number" min="0" max="30" class="form-control form-control-sm" value="<?= (int)$c['days_ahead'] ?>"></div>
         </div>
         <div class="form-text">Customers can choose "As soon as possible" or a later slot within your opening hours (Settings → timings).</div>
       </div></div></div>

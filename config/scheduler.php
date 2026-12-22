@@ -72,6 +72,18 @@ function cronRegistry(): array {
             'desc' => 'Re-send AK Earn tracking events that failed because the master was unreachable.',
         ],
         [
+            'key' => 'marketing_queue', 'title' => 'Campaign Messages (WhatsApp / SMS)',
+            'interval' => 1, 'at_hour' => null, 'default_enabled' => 1,
+            'handler' => 'cron_job_marketing_queue',
+            'desc' => "Send restaurants' campaign messages a few at a time.",
+        ],
+        [
+            'key' => 'auto_messages', 'title' => 'Birthday, Win-back & Review Messages',
+            'interval' => 60, 'at_hour' => null, 'default_enabled' => 1,
+            'handler' => 'cron_job_auto_messages',
+            'desc' => 'Birthday / anniversary wishes with a coupon, "we miss you" offers and review requests after orders.',
+        ],
+        [
             'key' => 'db_backup', 'title' => 'Database Backup',
             'interval' => 0, 'at_hour' => 3, 'default_enabled' => 0,
             'handler' => 'cron_job_db_backup',

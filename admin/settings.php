@@ -36,6 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Legal
         'terms_content', 'privacy_content', 'refund_content', 'shipping_content',
         'contact_content', 'legal_business_name', 'business_address',
+        // Marketing (v1.19): SMS gateway, WhatsApp bot number, campaign limit
+        'sms_enabled', 'sms_api_url', 'sms_method', 'sms_body', 'sms_header', 'sms_sender',
+        'wa_bot_number', 'mkt_month_limit',
     ];
     foreach ($textKeys as $k) {
         if (array_key_exists($k, $_POST)) {
@@ -90,6 +93,7 @@ require __DIR__ . '/_header.php';
       <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-localization" type="button">Localization</button></li>
       <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-legal" type="button">Legal</button></li>
       <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-security" type="button">Security</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-marketing" type="button">Marketing</button></li>
     </ul>
 
     <div class="tab-content">
@@ -414,6 +418,49 @@ require __DIR__ . '/_header.php';
             <input type="password" name="turnstile_secret" class="form-control" value="<?= e($v('turnstile_secret')) ?>" autocomplete="new-password">
           </div>
           <div class="col-12"><div class="form-text">Free keys: dash.cloudflare.com → Turnstile → Add site → domain <code>menu.akdwk.in</code>.</div></div>
+        </div>
+      </div>
+
+      <!-- Marketing (v1.19) -->
+      <div class="tab-pane fade" id="tab-marketing">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">WhatsApp bot number</label>
+            <input name="wa_bot_number" class="form-control" placeholder="919876543210" value="<?= e($v('wa_bot_number')) ?>">
+            <div class="form-text">The number connected to your WhatsApp gateway (with country code). Restaurants get a "send MENU &lt;their-slug&gt;" link for it; replies come from the webhook.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Campaign messages per restaurant / month</label>
+            <input type="number" min="0" name="mkt_month_limit" class="form-control" value="<?= e($v('mkt_month_limit') !== '' ? $v('mkt_month_limit') : '1000') ?>">
+            <div class="form-text">WhatsApp + SMS campaign messages.</div>
+          </div>
+          <div class="col-12"><hr class="my-1"><h6 class="mb-0">SMS gateway (optional)</h6>
+            <div class="form-text">Any HTTP SMS API (MSG91, Fast2SMS, Textlocal, your local provider…). In India promotional SMS needs a DLT-registered sender and template — get them from your provider.</div></div>
+          <div class="col-md-3">
+            <label class="form-label">SMS</label>
+            <select name="sms_enabled" class="form-select"><option value="0">Off</option><option value="1" <?= $v('sms_enabled') === '1' ? 'selected' : '' ?>>On</option></select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Method</label>
+            <select name="sms_method" class="form-select"><option>GET</option><option <?= $v('sms_method') === 'POST' ? 'selected' : '' ?>>POST</option></select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Sender ID</label>
+            <input name="sms_sender" class="form-control" value="<?= e($v('sms_sender')) ?>">
+          </div>
+          <div class="col-12">
+            <label class="form-label">API URL</label>
+            <input name="sms_api_url" class="form-control font-monospace" placeholder="https://api.provider.com/send?apikey=XXXX&to={mobile91}&sender={sender}&text={message}" value="<?= e($v('sms_api_url')) ?>">
+            <div class="form-text">Placeholders: <code>{mobile}</code> <code>{mobile91}</code> <code>{sender}</code> <code>{message}</code> (URL-encoded automatically).</div>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label">POST body (for POST)</label>
+            <textarea name="sms_body" rows="3" class="form-control font-monospace" placeholder='{"to":"{mobile91}","sender":"{sender}","message":"{message}"}'><?= e($v('sms_body')) ?></textarea>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Extra header</label>
+            <input name="sms_header" class="form-control font-monospace" placeholder="authkey: XXXX" value="<?= e($v('sms_header')) ?>">
+          </div>
         </div>
       </div>
 

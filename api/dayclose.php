@@ -52,8 +52,19 @@ function dayCloseSummary(int $tid, string $date): array {
     foreach ($aggPct as $k => $pct) {
         if (!empty($bySource[$k])) { $agg[$k] = ['sales' => round($bySource[$k], 2), 'commission_pct' => $pct, 'commission' => round($bySource[$k] * $pct / 100, 2)]; }
     }
+    // v1.19: gift cards & membership packs sold today (money comes in at the counter).
+    $prepaid = ['gift_cards' => 0.0, 'memberships' => 0.0, 'cash' => 0.0];
+    try {
+        foreach (db_all('SELECT amount, pay_mode FROM ' . tbl('gift_cards') . ' WHERE tenant_id = :t AND created_at >= :f AND created_at < :to', $p) as $g) {
+            $prepaid['gift_cards'] += (float)$g['amount']; if ($g['pay_mode'] === 'cash') { $prepaid['cash'] += (float)$g['amount']; }
+        }
+        foreach (db_all('SELECT price, pay_mode FROM ' . tbl('mem_subs') . ' WHERE tenant_id = :t AND created_at >= :f AND created_at < :to', $p) as $g) {
+            $prepaid['memberships'] += (float)$g['price']; if ($g['pay_mode'] === 'cash') { $prepaid['cash'] += (float)$g['price']; }
+        }
+    } catch (Throwable $e) { }
     $round = fn($a) => array_map(fn($v) => round($v, 2), $a);
     return [
+        'prepaid' => $round($prepaid), 'prepaid_cash' => round($prepaid['cash'], 2),
         'date' => $date, 'from' => $from, 'to' => $to, 'orders' => $count, 'sales' => round($sales, 2), 'discount' => round($disc, 2),
         'by_mode' => $round($byMode), 'by_source' => $round($bySource), 'nc_orders' => $nc, 'nc_value' => round($ncValue, 2),
         'cancelled' => $cancelled, 'unpaid' => round($unpaid, 2), 'khata_cash_received' => round($khataIn, 2), 'aggregators' => $agg,
@@ -80,8 +91,8 @@ try {
         $s = dayCloseSummary($tid, $date);
         $n = fn($k) => round((float)($_POST[$k] ?? 0), 2);
         $opening = $n('opening_cash'); $cin = $n('cash_in'); $cout = $n('cash_out'); $counted = $n('counted_cash');
-        $expected = round($opening + $s['cash_sales'] + $s['khata_cash_received'] + $cin - $cout, 2);
-        $row = ['tenant_id' => $tid, 'business_date' => $date, 'opening_cash' => $opening, 'cash_sales' => $s['cash_sales'] + $s['khata_cash_received'],
+        $expected = round($opening + $s['cash_sales'] + $s['khata_cash_received'] + $s['prepaid_cash'] + $cin - $cout, 2);
+        $row = ['tenant_id' => $tid, 'business_date' => $date, 'opening_cash' => $opening, 'cash_sales' => $s['cash_sales'] + $s['khata_cash_received'] + $s['prepaid_cash'],
                 'cash_in' => $cin, 'cash_out' => $cout, 'expected_cash' => $expected, 'counted_cash' => $counted,
                 'difference' => round($counted - $expected, 2), 'summary_json' => json_encode($s, JSON_UNESCAPED_UNICODE),
                 'note' => mb_substr(trim((string)($_POST['note'] ?? '')), 0, 255) ?: null, 'closed_by' => (string)(currentTenant()['owner_name'] ?? '')];
