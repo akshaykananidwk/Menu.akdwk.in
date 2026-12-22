@@ -19,6 +19,13 @@ $slug     = (string)$tenant['slug'];
 $designs  = standee_designs();
 $palettes = standee_palettes();
 $families = standee_families();
+// v1.21: festival table tents only on plans with that feature.
+if (!planHasFeature((int)currentTenantId(), 'festival_standees')) {
+    $designs  = array_values(array_filter($designs, fn($d) => $d['group'] !== 'Festival'));
+    $families = array_filter($families, fn($f) => $f['group'] !== 'Festival');
+    $palettes = array_filter($palettes, fn($k) => (int)substr($k, 1) <= 12, ARRAY_FILTER_USE_KEY);
+}
+$festIds = array_keys(array_filter($families, fn($f) => $f['group'] === 'Festival'));
 
 $rawDefault = (string)getSetting('standee_design_' . $tid, '');
 $current  = standee_resolve($rawDefault) ? $rawDefault : '';
@@ -127,6 +134,7 @@ require __DIR__ . '/_header.php';
       <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <span class="small text-muted me-1" style="min-width:48px">Style:</span>
         <button type="button" class="btn btn-sm btn-primary family-chip active" data-family="all">All</button>
+        <?php if ($festIds): ?><button type="button" class="btn btn-sm btn-outline-warning family-chip" data-family="festival">🎉 Festival</button><?php endif; ?>
         <?php foreach ($families as $fid => $f): ?>
           <button type="button" class="btn btn-sm btn-outline-secondary family-chip" data-family="<?= e($fid) ?>"><?= e($f['name']) ?></button>
         <?php endforeach; ?>
@@ -147,7 +155,7 @@ require __DIR__ . '/_header.php';
         $thumbUrl = $renderBase . '?slug=' . urlencode($slug) . '&design=' . urlencode($d['id']) . '&thumb=1';
         $isActive = ($d['id'] === $activeId);
       ?>
-      <div class="col-6 col-md-4 col-lg-4 col-xl-3 design-cell" data-palette="<?= e($d['palette']) ?>" data-family="<?= e($d['family']) ?>">
+      <div class="col-6 col-md-4 col-lg-4 col-xl-3 design-cell" data-palette="<?= e($d['palette']) ?>" data-family="<?= e($d['family']) ?>" data-group="<?= e(strtolower($d['group'])) ?>">
         <div class="card h-100 design-card <?= $isActive ? 'border-primary border-2' : '' ?>" role="button"
              data-design="<?= e($d['id']) ?>" data-label="<?= e($d['family_name'] . ' · ' . $d['palette_name']) ?>">
           <div class="ratio bg-light" style="--bs-aspect-ratio:177%">
@@ -180,7 +188,7 @@ $pageScript = <<<HTML
   let activeFamily = 'all', activeTheme = 'all';
   function applyFilters(){
     document.querySelectorAll('.design-cell').forEach(function(cell){
-      const okF = (activeFamily === 'all' || cell.getAttribute('data-family') === activeFamily);
+      const okF = (activeFamily === 'all' || cell.getAttribute('data-family') === activeFamily || (activeFamily === 'festival' && cell.getAttribute('data-group') === 'festival'));
       const okT = (activeTheme === 'all' || cell.getAttribute('data-palette') === activeTheme);
       cell.style.display = (okF && okT) ? '' : 'none';
     });
@@ -196,6 +204,8 @@ $pageScript = <<<HTML
   }
   wireChips('.family-chip', 'data-family', function(v){ activeFamily = v; });
   wireChips('.theme-chip', 'data-theme', function(v){ activeTheme = v; });
+  // v1.21: /client/standees.php#festival opens the festival designs.
+  if (location.hash === '#festival') { const fc = document.querySelector('.family-chip[data-family="festival"]'); if (fc) fc.click(); }
 
   // ---- Collect the current text config from the form ----
   function val(id){ return (document.getElementById(id) || {}).value || ''; }

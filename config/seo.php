@@ -321,6 +321,24 @@ function jsonldRestaurantMenu(array $tenant, array $categories, string $lang = '
                 'bestRating' => 5, 'worstRating' => 1];
         }
     } catch (Throwable $e) { /* no feedback table */ }
+    // v1.21 Google business kit: per-day hours, map pin, cuisine, price level, website.
+    try {
+        if (function_exists('siteConfig') && !empty($tenant['id']) && planHasFeature((int)$tenant['id'], 'google_profile')) {
+            $cfg = siteConfig((int)$tenant['id']);
+            if ($cfg['hours']) {
+                $spec = [];
+                foreach (siteHours($tenant, $cfg) as $h) {
+                    if ($h['closed'] || $h['open'] === '' || $h['close'] === '') continue;
+                    $spec[] = ['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => siteDays()[$h['day']], 'opens' => $h['open'], 'closes' => $h['close']];
+                }
+                if ($spec) { $r['openingHoursSpecification'] = $spec; }
+            }
+            if ($cfg['site_lat'] !== '' && $cfg['site_lng'] !== '') { $r['geo'] = ['@type' => 'GeoCoordinates', 'latitude' => (float)$cfg['site_lat'], 'longitude' => (float)$cfg['site_lng']]; }
+            if ($cfg['site_cuisine'] !== '') { $r['servesCuisine'] = array_values(array_filter(array_map('trim', explode(',', $cfg['site_cuisine'])))); }
+            if ($cfg['site_price'] !== '') { $r['priceRange'] = $cfg['site_price']; }
+            if ($cfg['youtube_url'] !== '') { $r['sameAs'] = array_values(array_unique(array_merge($r['sameAs'] ?? [], [$cfg['youtube_url']]))); }
+        }
+    } catch (Throwable $e) { }
     return $r;
 }
 

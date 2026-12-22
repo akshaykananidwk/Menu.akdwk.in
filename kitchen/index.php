@@ -10,6 +10,9 @@ if (!planHasFeature((int)($_SESSION['staff_tenant_id'] ?? 0), 'kot_screen')) { s
 
 $tid    = (int)($_SESSION['staff_tenant_id'] ?? 0);
 $tenant = db_one('SELECT restaurant_name FROM ' . tbl('tenants') . ' WHERE id = :i', [':i' => $tid]);
+// v1.21 kitchen voice alerts (late orders, table number).
+$kdsVoice = planHasFeature($tid, 'kds_voice') && tset($tid, 'kds_voice_on', '1') === '1';
+$kdsCfg = ['on' => $kdsVoice, 'late' => (int)tset($tid, 'kds_late_min', '20'), 'lang' => (string)tset($tid, 'kds_voice_lang', 'en-IN')];
 ?>
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
@@ -137,7 +140,8 @@ function cardHtml(o){
       <div><h5>${o.table_no?('Table '+esc(o.table_no)):esc(o.order_type)}</h5>
         <small class="text-secondary">#${esc(o.order_no)} · ${esc(o.status)}</small>
         ${o.meta&&o.meta.scheduled_for?`<div><span class="badge bg-warning text-dark"><i class="bi bi-alarm"></i> For ${esc(o.meta.scheduled_for.slice(5,16))}</span></div>`:''}
-        ${o.meta&&o.meta.source&&['zomato','swiggy'].includes(o.meta.source)?`<div><span class="badge bg-danger">${esc(o.meta.source.toUpperCase())}</span></div>`:''}</div>
+        ${o.meta&&o.meta.source&&['zomato','swiggy'].includes(o.meta.source)?`<div><span class="badge bg-danger">${esc(o.meta.source.toUpperCase())}</span></div>`:''}
+        ${o.brand?`<div><span class="badge bg-info text-dark">${esc(o.brand)}</span></div>`:''}${o.meta&&o.meta.source==='kiosk'?`<div><span class="badge bg-secondary">KIOSK</span></div>`:''}</div>
       <div class="kot-time ${late?'text-danger fw-bold':'text-secondary'}"><i class="bi bi-clock"></i> ${fmt(o.created_at)}</div>
     </div>
     ${items}
@@ -164,6 +168,7 @@ function poll(){
       AKKot.handle(orders, firstLoad);
       lastMaxId=Math.max(lastMaxId,maxId); firstLoad=false;
       document.getElementById('grid').innerHTML=orders.map(cardHtml).join('');
+      if(window.kdsVoice) kdsVoice(orders);
       document.getElementById('empty').style.display=orders.length?'none':'block';
     }).catch(()=>{});
 }
@@ -197,6 +202,28 @@ window.svcDone=function(id){
   fetch(B+'/api/service.php?action=done',{method:'POST',
     headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':CSRF},
     body:new URLSearchParams({id:id,csrf_token:CSRF}).toString()}).then(r=>r.json()).then(()=>pollSvc());
+};
+
+// ---- v1.21 voice alerts: "Table 5 order is waiting for 20 minutes" ----
+const KDS=<?= json_encode($kdsCfg) ?>;
+const kdsSaid={};
+function kdsSpeak(text){
+  if(!window.speechSynthesis) return;
+  try{ const u=new SpeechSynthesisUtterance(text); const vs=speechSynthesis.getVoices()||[];
+    const v=vs.find(x=>x.lang&&x.lang.replace('_','-').toLowerCase()===KDS.lang.toLowerCase())||vs.find(x=>x.lang&&x.lang.slice(0,2)===KDS.lang.slice(0,2));
+    if(v){u.voice=v;} u.lang=KDS.lang; u.rate=.95; speechSynthesis.speak(u); }catch(e){}
+}
+function kdsWho(o){ return o.table_no?({'hi-IN':'टेबल '+o.table_no,'gu-IN':'ટેબલ '+o.table_no}[KDS.lang]||'Table '+o.table_no):({'hi-IN':'ऑर्डर '+o.order_no,'gu-IN':'ઓર્ડર '+o.order_no}[KDS.lang]||'Order '+o.order_no); }
+window.kdsVoice=function(orders){
+  if(!KDS.on||!document.getElementById('soundToggle').checked) return;
+  const late=Math.max(5,KDS.late||20);
+  orders.forEach(o=>{
+    const m=Math.floor(mins(o.created_at)); if(m<late||o.status==='ready') return;
+    const step=Math.floor((m-late)/10);                 // remind again every 10 minutes
+    if(kdsSaid[o.id]===step) return; kdsSaid[o.id]=step;
+    const who=kdsWho(o);
+    kdsSpeak({'hi-IN':who+' का ऑर्डर '+m+' मिनट से बाकी है।','gu-IN':who+' નો ઓર્ડર '+m+' મિનિટથી બાકી છે.'}[KDS.lang]||(who+' has been waiting for '+m+' minutes.'));
+  });
 };
 
 poll(); pollSvc();

@@ -224,7 +224,7 @@ try {
     if ($action === 'tr_ai') {
         mpNeed($tid, 'multi_language', 'Multi-language menu');
         $lang = (string)($b['lang'] ?? '');
-        $langs = ['hi' => 'Hindi (Devanagari script)', 'mr' => 'Marathi (Devanagari script)', 'ta' => 'Tamil (Tamil script)'];
+        $langs = function_exists('menuLangAiNames') ? menuLangAiNames() : ['hi' => 'Hindi (Devanagari script)', 'mr' => 'Marathi (Devanagari script)', 'ta' => 'Tamil (Tamil script)'];
         if (!isset($langs[$lang])) { jsonError('Choose a language.'); }
         if (!trim((string)getSetting('gemini_api_key', ''))) { jsonError('AI is not set up yet. You can type the translations yourself.', 503); }
         // Only what is still missing, 40 at a time.

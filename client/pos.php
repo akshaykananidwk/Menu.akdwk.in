@@ -49,6 +49,8 @@ $currency = $tenant['currency'] ?: '₹';
   <div class="d-flex gap-2">
     <select id="kotWidth" class="form-select form-select-sm" style="width:auto" title="KOT printer width"><option value="80">KOT 80mm</option><option value="58">KOT 58mm</option></select>
     <input type="checkbox" id="autoPrint" class="d-none"><button id="kotTest" type="button" class="d-none"></button>
+    <span id="offBadge" class="badge bg-warning text-dark align-self-center d-none"><i class="bi bi-wifi-off"></i> OFFLINE</span>
+    <button class="btn btn-sm btn-outline-warning d-none" id="offSync" onclick="POS.syncOffline(true)"><i class="bi bi-cloud-upload"></i> <span id="offCount">0</span> offline bill(s) · Sync</button>
     <button class="btn btn-sm btn-outline-secondary" id="btnSettings"><i class="bi bi-gear"></i> POS settings</button>
   </div>
 </div>
@@ -100,6 +102,7 @@ $currency = $tenant['currency'] ?: '₹';
     <div class="row g-1 mt-2" id="custBox">
       <div class="col-6"><input id="cName" class="form-control form-control-sm" placeholder="Customer name"></div>
       <div class="col-6"><input id="cMobile" class="form-control form-control-sm" placeholder="Mobile" inputmode="numeric"></div>
+      <div class="col-12 small" id="guestBadge" style="display:none"></div>
       <div class="col-12" id="extRefBox" style="display:none"><input id="extRef" class="form-control form-control-sm" placeholder="Zomato / Swiggy order ID"></div>
     </div>
     <div class="bill-lines mt-2" id="billLines"><div class="text-muted small py-4 text-center">No items yet</div></div>
@@ -189,9 +192,35 @@ function apiPin(action,body){
   return api(action,body).then(res=>{
     if(res&&res.status!=='success'&&res.data&&res.data.need_pin){
       return Swal.fire({title:'Manager PIN',input:'password',inputAttributes:{inputmode:'numeric',maxlength:6,autocomplete:'off'},showCancelButton:true,confirmButtonText:'OK'})
-        .then(r=>{ if(!r.isConfirmed) return null; return api(action,Object.assign({},body,{pin:r.value})); });
+        .then(r=>{ if(!r.isConfirmed) return null; const b2=Object.assign({},body,{pin:r.value}); return api(action,b2).then(x=>needAppr(x,action,b2)); });
     }
-    return res;
+    return needAppr(res,action,body);
+  });
+}
+/** v1.21 owner approval: big discount / remove item / NC waits for the owner's OK (WhatsApp link or panel). */
+function needAppr(res,action,body){
+  if(!(res&&res.status!=='success'&&res.data&&res.data.need_approval)) return res;
+  const d=res.data;
+  return Swal.fire({icon:'info',title:'Owner approval needed',html:esc(res.message||'')+'<div class="small text-muted mt-2">The owner gets a WhatsApp link to approve.</div>',
+      showCancelButton:true,showDenyButton:!!d.pin_ok,confirmButtonText:'Ask owner',denyButtonText:'Manager PIN',cancelButtonText:'Cancel'}).then(r=>{
+    if(r.isDenied) return Swal.fire({title:'Manager PIN',input:'password',inputAttributes:{inputmode:'numeric',maxlength:6,autocomplete:'off'},showCancelButton:true})
+        .then(p=>p.isConfirmed?api(action,Object.assign({},body,{pin:p.value})):null);
+    if(!r.isConfirmed) return null;
+    const reason=body.reason||'';
+    return AK.post(B+'/api/biz.php?action=appr_request',{kind:d.kind,order_id:body.order_id||0,amount:d.amount,detail:res.message||'',reason:reason}).then(a=>{
+      if(!a||a.status!=='success'){ AK.toast('error',(a&&a.message)||'Could not send'); return null; }
+      const aid=a.data.approval_id;
+      return new Promise(resolve=>{
+        let stop=false, t=null;
+        const poll=()=>{ if(stop) return; AK.get(B+'/api/biz.php?action=appr_status&id='+aid).then(x=>{ if(stop) return;
+            const st=x&&x.status==='success'?x.data.status:'';
+            if(st==='approved'){ stop=true; Swal.close(); api(action,Object.assign({},body,{approval_id:aid})).then(resolve); return; }
+            if(st==='rejected'||st==='expired'||st==='used'){ stop=true; Swal.close(); AK.toast('error','Owner '+(st==='rejected'?'rejected':st)+' this request.'); resolve(null); return; }
+            t=setTimeout(poll,3000); }).catch(()=>{ t=setTimeout(poll,5000); }); };
+        Swal.fire({title:'Waiting for owner…',html:'Request sent on WhatsApp. This closes by itself when the owner approves.',allowOutsideClick:false,showCancelButton:true,showConfirmButton:false,cancelButtonText:'Stop waiting',didOpen:()=>{ Swal.showLoading(); poll(); }})
+          .then(()=>{ if(!stop){ stop=true; clearTimeout(t); resolve(null); } });
+      });
+    });
   });
 }
 function done(res,msg){ if(!res) return false; if(res.status==='success'){ AK.toast('success',msg||res.message||'Done'); return true; } AK.toast('error',res.message||'Something went wrong'); return false; }
@@ -199,10 +228,17 @@ function done(res,msg){ if(!res) return false; if(res.status==='success'){ AK.to
 const S={boot:null,cat:0,q:'',tableId:null,orderId:null,order:null,type:'dinein',source:'pos',lines:[]};
 const TYPE_LBL={dinein:'Dine-in',takeaway:'Takeaway',delivery:'Delivery'};
 
+const OFFKEY='akPosBoot_'+C.tid, QKEY='akPosOffline_'+C.tid;
 function load(){
-  return AK.get(B+'/api/pos.php?action=boot').then(res=>{
+  return AK.get(B+'/api/pos.php?action=boot').catch(()=>{
+    // v1.21 offline: use the last saved menu on this device.
+    let saved=null; try{ saved=JSON.parse(localStorage.getItem(OFFKEY)||'null'); }catch(e){}
+    if(saved&&saved.features&&saved.features.offline){ setOffline(true); saved.open=[]; return {status:'success',data:saved,offline:true}; }
+    return {status:'error',message:'No internet. Open POS once while online to use offline billing.'};
+  }).then(res=>{
     if(!res||res.status!=='success'){ AK.toast('error',(res&&res.message)||'Could not load POS'); return; }
     S.boot=res.data;
+    if(!res.offline){ setOffline(false); if(S.boot.features&&S.boot.features.offline){ try{ localStorage.setItem(OFFKEY,JSON.stringify(Object.assign({},S.boot,{open:[]}))); }catch(e){} } }
     document.querySelectorAll('.agg-only').forEach(el=>el.style.display=S.boot.features.aggregators?'':'none');
     renderTables(); renderOpen(); renderCats(); renderItems();
   });
@@ -273,9 +309,27 @@ function renderBill(){
   document.getElementById('btnSave').disabled=!S.lines.length;
   renderTables(); renderOpen();
 }
+// ---- v1.21 offline helpers ----
+const OFF={on:false,busy:false};
+function offQueue(){ try{ return JSON.parse(localStorage.getItem(QKEY)||'[]'); }catch(e){ return []; } }
+function offSave(q){ try{ localStorage.setItem(QKEY,JSON.stringify(q)); }catch(e){} offBadge(); }
+function offBadge(){ const n=offQueue().length; const b=document.getElementById('offSync'); if(!b) return; b.classList.toggle('d-none',!n); document.getElementById('offCount').textContent=n; }
+function setOffline(v){ OFF.on=!!v; const b=document.getElementById('offBadge'); if(b) b.classList.toggle('d-none',!OFF.on); offBadge(); }
+// ---- v1.21 guest recognition badge ----
+let gTimer=null;
+function guestBadge(){
+  const box=document.getElementById('guestBadge'); const m=document.getElementById('cMobile').value.replace(/\D/g,'');
+  if(!S.boot||!S.boot.features||!S.boot.features.guest||m.length!==10||OFF.on){ box.style.display='none'; return; }
+  clearTimeout(gTimer); gTimer=setTimeout(()=>AK.get(B+'/api/guest.php?action=lookup&mobile='+m).then(r=>{
+    if(!r||r.status!=='success'||!r.data.visits){ box.style.display='none'; return; } const g=r.data;
+    if(!document.getElementById('cName').value&&g.name) document.getElementById('cName').value=g.name;
+    box.innerHTML='<div class="alert alert-info py-1 px-2 mb-0">'+(g.vip?'⭐ <b>VIP</b> · ':'')+'<b>'+esc(g.level)+'</b> · '+g.visits+' visits · avg '+money(g.avg)+(g.occasion?' · '+esc(g.occasion):'')+
+      (g.favourites.length?'<br>Likes: '+esc(g.favourites.slice(0,4).join(', ')):'')+(g.prefs?'<br>Note: '+esc(g.prefs):'')+(g.points!=null&&g.points>0?' · '+g.points+' pts':'')+'</div>';
+    box.style.display=''; }).catch(()=>{}),350);
+}
 function setOrder(o){ S.order=o; S.orderId=o?o.id:null; if(o){ S.tableId=o.table_id||null; document.getElementById('cName').value=o.customer_name||''; document.getElementById('cMobile').value=o.customer_mobile||''; } }
 function refreshOrder(){ if(!S.orderId) return Promise.resolve(); return AK.get(B+'/api/pos.php?action=order&id='+S.orderId).then(r=>{ if(r&&r.status==='success'){ setOrder(r.data.order); renderBill(); } }); }
-function reset(){ S.order=null;S.orderId=null;S.tableId=null;S.lines=[];S.type='dinein';S.source='pos'; document.getElementById('cName').value='';document.getElementById('cMobile').value='';document.getElementById('extRef').value=''; }
+function reset(){ S.order=null;S.orderId=null;S.tableId=null;S.lines=[];S.type='dinein';S.source='pos'; document.getElementById('cName').value='';document.getElementById('cMobile').value='';document.getElementById('extRef').value=''; document.getElementById('guestBadge').style.display='none'; }
 
 const POS=window.POS={
   reload(){ return load().then(()=>{ if(S.orderId) refreshOrder(); else renderBill(); }); },
@@ -303,6 +357,7 @@ const POS=window.POS={
   qty(ix,d){ S.lines[ix].qty+=d; if(S.lines[ix].qty<=0) S.lines.splice(ix,1); renderBill(); },
   save(){
     if(!S.lines.length) return;
+    if(OFF.on){ POS.offlineBill(); return; }
     const btn=document.getElementById('btnSave'); btn.disabled=true;
     const body={items:S.lines.map(l=>({id:l.id,qty:l.qty,variant:l.variant,addons:l.addons}))};
     if(S.orderId) body.order_id=S.orderId;
@@ -313,7 +368,48 @@ const POS=window.POS={
       const o=res.data.order; S.lines=[];
       if(o.kot_items&&o.kot_items.length){ AKKot.print(Object.assign({},o,{items:o.kot_items})); }
       setOrder(o); load().then(renderBill);
-    }).catch(()=>{ btn.disabled=false; AK.toast('error','Network error'); });
+    }).catch(()=>{ btn.disabled=false;
+      if(S.boot&&S.boot.features&&S.boot.features.offline&&!S.orderId){ setOffline(true); AK.toast('warning','Internet is down — billing offline'); POS.offlineBill(); return; }
+      AK.toast('error','Network error'); });
+  },
+  // ---- v1.21 offline billing ----
+  offlineBill(){
+    if(S.orderId){ AK.toast('warning','This running order is on the server. Start a new bill (takeaway / table) while offline.'); return; }
+    if(!S.tableId&&S.type==='dinein'&&S.source==='pos'){ AK.toast('info','Choose a table or New Takeaway first'); return; }
+    const tx=S.boot.tax||{cgst:0,sgst:0,svc:0};
+    const sub=S.lines.reduce((s,l)=>s+lineUnit(l)*l.qty,0), tax=sub*((+tx.cgst||0)+(+tx.sgst||0))/100, svc=sub*(+tx.svc||0)/100;
+    let total=Math.round((sub+tax+svc)*100)/100; if(S.boot.settings&&S.boot.settings.round_off) total=Math.round(total);
+    Swal.fire({title:'Offline bill · '+money(total),html:'<div class="text-start small mb-2">Saved on this device and uploaded when the internet is back.</div><select id="ofMode" class="form-select"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option></select>',
+      showCancelButton:true,confirmButtonText:'Paid · print bill'}).then(r=>{
+      if(!r.isConfirmed) return;
+      const bill={local_id:'L'+C.tid+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),created_at:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,19).replace('T',' '),
+        order_type:S.tableId?'dinein':(S.type==='delivery'?'delivery':(S.type||'takeaway')),table_id:S.tableId||0,customer_name:document.getElementById('cName').value,customer_mobile:document.getElementById('cMobile').value,
+        items:S.lines.map(l=>({id:l.id,qty:l.qty,variant:l.variant,addons:l.addons})),payments:[{mode:document.getElementById('ofMode').value,amount:total}],total:total,
+        _print:{lines:S.lines.map(l=>({name:itemById(l.id).name+(l.variant?' ('+l.variant+')':''),qty:l.qty,amt:lineUnit(l)*l.qty})),sub:sub,tax:tax,svc:svc}};
+      const q=offQueue(); q.push(bill); offSave(q);
+      POS.offlinePrint(bill); reset(); renderBill(); AK.toast('success','Offline bill saved');
+    });
+  },
+  offlinePrint(b){
+    const p=b._print, w=window.open('','_blank','width=380,height=600'); if(!w){ AK.toast('info','Allow pop-ups to print'); return; }
+    w.document.write('<html><head><meta charset="utf-8"><title>Bill</title><style>body{font-family:monospace;font-size:13px;width:72mm;margin:0 auto}td{padding:1px 0}.r{text-align:right}hr{border:0;border-top:1px dashed #000}</style></head><body>'+
+      '<div style="text-align:center"><b>'+esc(C.name)+'</b><br>Bill (offline) '+esc(b.local_id.slice(-6))+'<br>'+esc(b.created_at)+'</div><hr><table style="width:100%">'+
+      p.lines.map(l=>'<tr><td>'+l.qty+' x '+esc(l.name)+'</td><td class="r">'+l.amt.toFixed(2)+'</td></tr>').join('')+'</table><hr><table style="width:100%">'+
+      '<tr><td>Subtotal</td><td class="r">'+p.sub.toFixed(2)+'</td></tr>'+(p.tax?'<tr><td>GST</td><td class="r">'+p.tax.toFixed(2)+'</td></tr>':'')+(p.svc?'<tr><td>Service</td><td class="r">'+p.svc.toFixed(2)+'</td></tr>':'')+
+      '<tr><td><b>Total</b></td><td class="r"><b>'+b.total.toFixed(2)+'</b></td></tr><tr><td>Paid ('+esc(b.payments[0].mode)+')</td><td class="r">'+b.total.toFixed(2)+'</td></tr></table><hr><div style="text-align:center">Thank you!</div>'+
+      '<script>window.onload=function(){window.print();setTimeout(function(){window.close()},500)}<\/script></body></html>');
+    w.document.close();
+  },
+  syncOffline(manual){
+    const q=offQueue(); if(!q.length||OFF.busy) return Promise.resolve();
+    OFF.busy=true;
+    return api('offline_sync',{bills:q.slice(0,50).map(b=>{ const c=Object.assign({},b); delete c._print; return c; })}).then(res=>{
+      OFF.busy=false;
+      if(!res||res.status!=='success'){ if(manual) AK.toast('error',(res&&res.message)||'Sync failed'); return; }
+      const ok=new Set((res.data.results||[]).filter(x=>!x.error||x.error==='No valid items').map(x=>x.local_id));
+      offSave(offQueue().filter(b=>!ok.has(b.local_id))); setOffline(false);
+      AK.toast('success',res.message); load().then(renderBill);
+    }).catch(()=>{ OFF.busy=false; setOffline(true); if(manual) AK.toast('error','Still offline'); });
   },
   printBill(){ if(!S.orderId){ AK.toast('info','Save the order first'); return; } if(S.lines.length){ AK.toast('warning','Save & KOT the new items first'); return; } AKBill.print(S.orderId); },
   discountDlg(){
@@ -422,8 +518,11 @@ const POS=window.POS={
 document.getElementById('btnSettings').addEventListener('click',POS.openSettings);
 document.getElementById('itemSearch').addEventListener('input',e=>{ S.q=e.target.value; renderItems(); });
 document.addEventListener('keydown',e=>{ if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){ e.preventDefault(); document.getElementById('itemSearch').focus(); } });
-load().then(renderBill);
-setInterval(()=>{ if(!document.hidden&&!S.lines.length) AK.get(B+'/api/pos.php?action=boot').then(r=>{ if(r&&r.status==='success'){ S.boot.open=r.data.open; renderTables(); renderOpen(); } }); },15000);
+document.getElementById('cMobile').addEventListener('input',guestBadge);
+load().then(()=>{ renderBill(); offBadge(); if(offQueue().length&&!OFF.on) POS.syncOffline(false); });
+setInterval(()=>{ if(!document.hidden&&!S.lines.length) AK.get(B+'/api/pos.php?action=boot').then(r=>{ if(r&&r.status==='success'){ if(OFF.on){ setOffline(false); POS.reload(); } S.boot.open=r.data.open; renderTables(); renderOpen(); if(offQueue().length) POS.syncOffline(false); } }).catch(()=>{ if(S.boot&&S.boot.features&&S.boot.features.offline) setOffline(true); }); },15000);
+window.addEventListener('online',()=>{ setTimeout(()=>POS.syncOffline(false),1500); });
+window.addEventListener('offline',()=>{ if(S.boot&&S.boot.features&&S.boot.features.offline){ setOffline(true); AK.toast('warning','Internet is down — you can keep billing offline'); } });
 })();
 </script>
 JS;

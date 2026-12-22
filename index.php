@@ -6,6 +6,8 @@
  */
 require_once __DIR__ . '/config/config.php';
 checkMaintenance();
+// v1.21: a restaurant's own domain opens its website instead of this landing page.
+if (function_exists('siteTenantByHost') && ($siteTenant = siteTenantByHost((string)($_SERVER['HTTP_HOST'] ?? '')))) { require __DIR__ . '/site/index.php'; exit; }
 $siteName  = getSetting('site_name', 'AK Menu System');
 $tagline   = getSetting('tagline', 'Digital Restaurant Menu & Ordering');
 $primary   = getSetting('primary_color', '#e63946');

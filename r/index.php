@@ -55,6 +55,20 @@ recordMenuView((int)$tenant['id']);
 
 // ---- Build menu + template context ------------------------------------------
 $menuData     = getTenantMenu((int)$tenant['id'], true);
+// v1.21: cloud-kitchen brand menu (/r/{slug}?brand={code}) shows only that brand's dishes and name.
+$menuBrand = null;
+try {
+    $menuBrand = function_exists('bizBrandForMenu') ? bizBrandForMenu((int)$tenant['id'], (string)($_GET['brand'] ?? '')) : null;
+    if ($menuBrand) {
+        bizFilterMenuByBrand((int)$tenant['id'], $menuData, (int)$menuBrand['id']);
+        $_SESSION['ak_brand'][(int)$tenant['id']] = (int)$menuBrand['id'];
+        foreach (['restaurant_name' => $menuBrand['name'], 'logo' => $menuBrand['logo'] ?: $tenant['logo'], 'primary_color' => $menuBrand['color'] ?: $tenant['primary_color']] as $bk => $bv) {
+            $tenant[$bk] = $bv; $menuData['tenant'][$bk] = $bv;
+        }
+    } elseif (isset($_SESSION['ak_brand'][(int)$tenant['id']])) {
+        unset($_SESSION['ak_brand'][(int)$tenant['id']]);
+    }
+} catch (Throwable $e) { error_log('menu brand: ' . $e->getMessage()); }
 // v1.19: happy-hour prices, translations, combos, upsell, dish info, ratings (Modern design shows the extras).
 $menuExtras   = [];
 try { $menuExtras = growthMenuExtras((int)$tenant['id'], $menuData, $lang); } catch (Throwable $e) { error_log('menu extras: ' . $e->getMessage()); }
@@ -76,4 +90,14 @@ $tplFile      = TEMPLATE_PATH . '/' . $folder . '/index.php';
 if (!file_exists($tplFile)) { $tplFile = TEMPLATE_PATH . '/modern/index.php'; }
 
 // Expose everything the template needs, then render it.
+// v1.21: events / Wi-Fi / social / voice-order bar (88, 90, 91) on every design (Google schema: config/seo.php).
+ob_start();
 require $tplFile;
+$__html = (string)ob_get_clean();
+try {
+    if (function_exists('bizMenuBar')) {
+        $__bar = bizMenuBar($tenant, (string)$orderingMode, $tableToken);
+        if ($__bar !== '') { $__html = stripos($__html, '</body>') !== false ? substr_replace($__html, $__bar . '</body>', strripos($__html, '</body>'), 7) : $__html . $__bar; }
+    }
+} catch (Throwable $e) { error_log('menu bar: ' . $e->getMessage()); }
+echo $__html;

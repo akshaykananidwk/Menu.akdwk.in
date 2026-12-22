@@ -5,7 +5,7 @@
     Header set X-Content-Type-Options "nosniff"
     Header set X-Frame-Options "SAMEORIGIN"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
-    Header set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Header set Permissions-Policy "geolocation=(self), microphone=(self), camera=(self)"
     # HSTS (only sent over HTTPS)
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
 </IfModule>
@@ -83,6 +83,11 @@ RewriteRule ^feed\.xml$ feed.php [L]
 # ---- Public menu clean URL: /r/{slug} and category ----
 RewriteRule ^r/([A-Za-z0-9\-]+)/?$ r/index.php?slug=$1 [L,QSA]
 RewriteRule ^r/([A-Za-z0-9\-]+)/menu/([A-Za-z0-9\-]+)/?$ r/index.php?slug=$1&category=$2 [L,QSA]
+
+# ---- v1.21: restaurant website, directory, kiosk ----
+RewriteRule ^site/([A-Za-z0-9\-]+)/?$ site/index.php?slug=$1 [L,QSA]
+RewriteRule ^restaurants/?$ restaurants.php [L,QSA]
+RewriteRule ^restaurants/([a-z0-9\-]+)/?$ restaurants.php?city=$1 [L,QSA]
 
 # ---- Table QR clean URL: /t/{token} ----
 RewriteRule ^t/([A-Za-z0-9]+)/?$ r/index.php?table=$1 [L,QSA]

@@ -64,7 +64,10 @@ try {
             if ($table && (int)$table['tenant_id'] !== (int)$tenant['id']) { $table = null; }
 
             if ($tenant['status'] !== 'active') { jsonError('Ordering is currently unavailable.'); }
-            if (($tenant['ordering_mode'] ?? 'view_only') === 'view_only') { jsonError('Online ordering is disabled.'); }
+            // v1.21: self-order kiosk (valid kiosk key of this restaurant) works even when QR ordering is off.
+            $kioskT = (function_exists('kioskTenant') && !empty($body['kiosk_key'])) ? kioskTenant((string)$body['kiosk_key']) : null;
+            $isKiosk = $kioskT && (int)$kioskT['id'] === (int)$tenant['id'];
+            if (!$isKiosk && ($tenant['ordering_mode'] ?? 'view_only') === 'view_only') { jsonError('Online ordering is disabled.'); }
 
             $tid = (int)$tenant['id'];
 
@@ -73,7 +76,7 @@ try {
             if ($byStaff && !planHasFeature($tid, 'waiter_ordering')) {
                 jsonError('Waiter ordering is not included in this restaurant\'s plan.', 403);
             }
-            if (!$byStaff && !isClient() && !planHasFeature($tid, 'direct_ordering')) {
+            if (!$byStaff && !isClient() && !$isKiosk && !planHasFeature($tid, 'direct_ordering')) {
                 jsonError('Online ordering is not available for this restaurant right now. Please order at the counter.', 403);
             }
 
@@ -259,7 +262,7 @@ try {
                 db_insert('order_items', $ln);
             }
             // v1.18: meta (source, delivery, schedule), status log, stock consumption.
-            orderAfterCreate((int)$orderId, $tid, $byStaff ? 'waiter' : 'qr', $metaExtra);
+            orderAfterCreate((int)$orderId, $tid, $byStaff ? 'waiter' : ($isKiosk ? 'kiosk' : 'qr'), $metaExtra);
             if ($metaExtra && !empty($metaExtra['delivery_status']) && !empty($metaExtra['delivery_charge'])) {
                 // keep the delivery charge visible on the bill
                 db_update('orders', ['notes' => 'Delivery charge ' . money($metaExtra['delivery_charge'])], ['id' => $orderId]);
@@ -437,6 +440,12 @@ try {
                 $o['meta'] = $metaBy[(int)$o['id']] ?? null;
             }
             unset($o);
+            // v1.21: cloud-kitchen brand label per order.
+            if ($ids && function_exists('bizOrderBrandNames') && planHasFeature($tid, 'cloud_brands')) {
+                $bn = bizOrderBrandNames($tid, $ids);
+                foreach ($orders as &$o) { $o['brand'] = $bn[(int)$o['id']] ?? null; }
+                unset($o);
+            }
             jsonSuccess('', ['orders' => $orders]);
             break;
         }
@@ -461,8 +470,19 @@ try {
 
             // v1.20: staff permissions (owners are never limited; defaults keep the old behaviour).
             if ($newStatus === 'cancelled' && $order['status'] !== 'cancelled' && !isClient() && function_exists('staffCan')) {
-                if (!staffCan('cancel_order')) { jsonError('You are not allowed to cancel orders. Please ask the manager.', 403); }
+                // v1.21: owner approval flow — staff can ask the owner instead of being stopped.
+                $apprOn = function_exists('apprConfig') && apprConfig($tid)['on'];
+                $askOwner = $apprOn && !empty($_POST['ask_owner']);
+                if (!staffCan('cancel_order') && !$askOwner) { jsonError('You are not allowed to cancel orders. Please ask the manager.', 403, $apprOn ? ['need_approval' => true, 'kind' => 'cancel'] : []); }
                 if (staffCan('cancel_reason') && trim((string)($_POST['reason'] ?? '')) === '') { jsonError('Please type the reason for cancelling.', 422, ['need_reason' => true]); }
+                $apprAmt = $apprOn ? apprConfig($tid)['amount'] : 0;
+                if ($apprOn && ($askOwner || ($apprAmt > 0 && (float)$order['total'] > $apprAmt))) {
+                    if (!$askOwner) { jsonError('Cancelling a bill above ' . money($apprAmt) . ' needs the owner\'s approval.', 403, ['need_approval' => true, 'kind' => 'cancel']); }
+                    $pend = db_val('SELECT id FROM ' . tbl('approvals') . " WHERE tenant_id = :t AND kind = 'cancel' AND order_id = :o AND status = 'pending'", [':t' => $tid, ':o' => $orderId]);
+                    if ($pend) { jsonSuccess('Already waiting for the owner.', ['approval_id' => (int)$pend, 'pending' => true]); }
+                    $ap = apprCreate($tid, 'cancel', $orderId, (float)$order['total'], 'Cancel order ' . $order['order_no'], trim((string)($_POST['reason'] ?? '')));
+                    jsonSuccess('Sent to the owner for approval. The order will be cancelled when the owner approves.', ['approval_id' => (int)$ap['id'], 'pending' => true]);
+                }
             }
             $GLOBALS['AK_PREV_STATUS'] = $order['status'];
 

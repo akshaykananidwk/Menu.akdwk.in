@@ -697,6 +697,67 @@ if (!function_exists('se_render')) {
                 break;
             }
 
+            // ---------------- v1.21 festival table tents (motifs stay on the edges) ----------------
+            case 'diwali': {
+                se_gradient_v($im, 0, 0, $W, $H, se_mix($accent, $white, 0.80), $white);
+                se_fest_garland($im, $W, (int)($H * 0.018), [$accent, se_mix($c1, $accent, 0.4), [234, 88, 12]]);
+                // Diyas only in the side margins so they never cover the footer text.
+                foreach ([[0.075, 0.965], [0.925, 0.965], [0.075, 0.80], [0.925, 0.80]] as $dp) { se_fest_diya($im, (int)($W * $dp[0]), (int)($H * $dp[1]), (int)($W * 0.05), $c1, $accent); }
+                se_fest_sparkles($im, $W, $H, $accent, 26);
+                $o['qr_frame'] = $c1;
+                break;
+            }
+            case 'kites': {
+                se_gradient_v($im, 0, 0, $W, $H, se_mix($c1, $white, 0.80), $white);
+                $cols = [$accent, $c1, [236, 72, 153], [34, 197, 94], $c2];
+                $spots = [[0.08, 0.05, 0.07, -0.3], [0.92, 0.07, 0.06, 0.4], [0.07, 0.62, 0.05, 0.2], [0.93, 0.55, 0.055, -0.2], [0.10, 0.93, 0.05, 0.5], [0.9, 0.95, 0.045, -0.4], [0.5, 0.025, 0.04, 0.0]];
+                foreach ($spots as $k => $sp) { se_fest_kite($im, (int)($W * $sp[0]), (int)($H * $sp[1]), (int)($W * $sp[2]), $sp[3], $cols[$k % count($cols)], $c2, $W); }
+                $o['qr_frame'] = $c1;
+                break;
+            }
+            case 'holi': {
+                imagefilledrectangle($im, 0, 0, $W, $H, se_col($im, $white));
+                $cols = [$c1, $c2, $accent, [250, 204, 21], [14, 165, 233], [249, 115, 22]];
+                foreach ([[0, 0], [$W, 0], [0, $H], [$W, $H], [0, (int)($H * 0.5)], [$W, (int)($H * 0.45)]] as $k => $cn) {
+                    se_fest_splash($im, $cn[0], $cn[1], (int)($W * ($k < 2 ? 0.26 : ($k < 4 ? 0.17 : 0.12))), $cols, $k);
+                }
+                $o['qr_frame'] = $c1;
+                break;
+            }
+            case 'xmas': {
+                se_gradient_v($im, 0, 0, $W, $H, se_mix($c1, $white, 0.90), $white);
+                // red ribbon top + snow
+                imagefilledrectangle($im, 0, 0, $W, (int)($H * 0.022), se_col($im, $c1));
+                imagefilledrectangle($im, 0, (int)($H * 0.022), $W, (int)($H * 0.028), se_col($im, $accent));
+                se_fest_snow($im, $W, $H, se_mix($c2, $white, 0.35), 30);
+                foreach ([[0.085, 0.09], [0.915, 0.09]] as $tp) { se_fest_tree($im, (int)($W * $tp[0]), (int)($H * 0.992), (int)($W * $tp[1]), $c2, $accent, $c1); }
+                $o['qr_frame'] = $c1;
+                break;
+            }
+            case 'tiranga': {
+                imagefilledrectangle($im, 0, 0, $W, $H, se_col($im, $white));
+                $bh = (int)($H * 0.026);
+                se_gradient_v($im, 0, 0, $W, $bh, $c1, se_mix($c1, [255, 255, 255], 0.2));
+                se_gradient_v($im, 0, $H - $bh, $W, $H, se_mix($c2, [255, 255, 255], 0.2), $c2);
+                imagealphablending($im, true);
+                $sf = imagecolorallocatealpha($im, $c1[0], $c1[1], $c1[2], 100);
+                $gf = imagecolorallocatealpha($im, $c2[0], $c2[1], $c2[2], 100);
+                imagefilledrectangle($im, 0, $bh, $W, $bh + (int)($H * 0.012), $sf);
+                imagefilledrectangle($im, 0, $H - $bh - (int)($H * 0.012), $W, $H - $bh, $gf);
+                foreach ([[0.07, 0.09], [0.93, 0.09], [0.07, 0.9], [0.93, 0.9]] as $cn) { se_fest_chakra($im, (int)($W * $cn[0]), (int)($H * $cn[1]), (int)($W * 0.045), $accent); }
+                $o['qr_frame'] = $accent;
+                $o['cta_color'] = $c2;
+                break;
+            }
+            case 'garba': {
+                se_gradient_v($im, 0, 0, $W, $H, se_mix($accent, $white, 0.86), $white);
+                se_fest_toran($im, $W, (int)($H * 0.006), (int)($W * 0.07), [$c1, $accent, [22, 163, 74], [37, 99, 235], $c2]);
+                foreach ([[0.08, 0.93, 1], [0.92, 0.93, -1], [0.07, 0.55, 1], [0.93, 0.5, -1]] as $d) { se_fest_dandiya($im, (int)($W * $d[0]), (int)($H * $d[1]), (int)($W * 0.08), $c1, $accent); }
+                se_fest_mirrors($im, $W, $H, $c2, $accent);
+                $o['qr_frame'] = $c1;
+                break;
+            }
+
             case 'arch': {
                 se_gradient_v($im, 0, 0, $W, $H, se_mix($c1, $white, 0.82), $white);
                 // subtle ground shadow
@@ -709,6 +770,177 @@ if (!function_exists('se_render')) {
             }
         }
         return $o;
+    }
+
+    // ---------------- v1.21 festival motif helpers ----------------
+    /** True when a point is in the middle area kept clear for text and QR. */
+    function se_fest_safe(int $x, int $y, int $W, int $H): bool
+    {
+        return $x > $W * 0.13 && $x < $W * 0.87 && $y > $H * 0.08 && $y < $H * 0.92;
+    }
+    /** Marigold garland hanging in scallops along the top edge. */
+    function se_fest_garland($im, int $W, int $y0, array $cols): void
+    {
+        imagealphablending($im, true);
+        $r = max(6, (int)($W * 0.016)); $loops = 4; $seg = $W / $loops;
+        $k = 0;
+        for ($x = 0; $x <= $W; $x += (int)($r * 1.3)) {
+            $t = fmod($x, $seg) / $seg;
+            $y = $y0 + (int)(sin($t * M_PI) * $W * 0.05);
+            imagefilledellipse($im, $x, $y, $r * 2, $r * 2, se_col($im, $cols[$k % count($cols)]));
+            imagefilledellipse($im, $x, $y, (int)($r * 0.7), (int)($r * 0.7), se_col($im, se_mix($cols[$k % count($cols)], [120, 40, 0], 0.4)));
+            $k++;
+        }
+    }
+    /** An oil lamp (diya) with a flame. */
+    function se_fest_diya($im, int $cx, int $by, int $w, array $body, array $flame): void
+    {
+        imagealphablending($im, true);
+        // glow
+        $g = imagecolorallocatealpha($im, $flame[0], $flame[1], $flame[2], 100);
+        imagefilledellipse($im, $cx, $by - (int)($w * 0.75), (int)($w * 1.4), (int)($w * 1.4), $g);
+        // bowl
+        imagefilledarc($im, $cx, $by - (int)($w * 0.35), $w * 2, (int)($w * 1.1), 0, 180, se_col($im, $body), IMG_ARC_PIE);
+        imagefilledellipse($im, $cx, $by - (int)($w * 0.35), $w * 2, (int)($w * 0.32), se_col($im, se_mix($body, [255, 255, 255], 0.25)));
+        // flame
+        $fy = $by - (int)($w * 0.55);
+        imagefilledpolygon($im, [$cx - (int)($w * 0.22), $fy, $cx + (int)($w * 0.22), $fy, $cx, $fy - (int)($w * 0.95)], se_col($im, $flame));
+        imagefilledellipse($im, $cx, $fy, (int)($w * 0.44), (int)($w * 0.44), se_col($im, $flame));
+        imagefilledellipse($im, $cx, $fy - (int)($w * 0.05), (int)($w * 0.18), (int)($w * 0.3), se_col($im, [255, 255, 255]));
+    }
+    /** Small four-point sparkles on the edges. */
+    function se_fest_sparkles($im, int $W, int $H, array $col, int $n): void
+    {
+        mt_srand(21); $c = se_col($im, $col); $placed = 0; $tries = 0;
+        while ($placed < $n && $tries < 800) {
+            $tries++; $x = mt_rand(0, $W); $y = mt_rand((int)($H * 0.08), (int)($H * 0.88));
+            if (se_fest_safe($x, $y, $W, $H)) continue;
+            $r = mt_rand((int)($W * 0.008), (int)($W * 0.018)); $q = (int)($r * 0.28);
+            imagefilledpolygon($im, [$x, $y - $r, $x + $q, $y - $q, $x + $r, $y, $x + $q, $y + $q, $x, $y + $r, $x - $q, $y + $q, $x - $r, $y, $x - $q, $y - $q], $c);
+            $placed++;
+        }
+        mt_srand();
+    }
+    /** A kite (diamond) with a cross, a tail and a string. */
+    function se_fest_kite($im, int $cx, int $cy, int $s, float $tilt, array $col, array $line, int $W = 600): void
+    {
+        imagealphablending($im, true);
+        $pts = [[0, -$s], [(int)($s * 0.75), 0], [0, (int)($s * 1.25)], [(int)(-$s * 0.75), 0]];
+        $c = cos($tilt); $sn = sin($tilt); $poly = [];
+        foreach ($pts as $p) { $poly[] = (int)($cx + $p[0] * $c - $p[1] * $sn); $poly[] = (int)($cy + $p[0] * $sn + $p[1] * $c); }
+        imagefilledpolygon($im, $poly, se_col($im, $col));
+        $lc = se_col($im, se_mix($col, [0, 0, 0], 0.35));
+        imagesetthickness($im, max(1, (int)($s * 0.05)));
+        imageline($im, $poly[0], $poly[1], $poly[4], $poly[5], $lc);
+        imageline($im, $poly[2], $poly[3], $poly[6], $poly[7], $lc);
+        // tail
+        $tx = $poly[4]; $ty = $poly[5]; $tc = se_col($im, se_mix($col, [255, 255, 255], 0.2));
+        for ($i = 0; $i < 3; $i++) {
+            $nx = $tx + (int)(($i % 2 ? 1 : -1) * $s * 0.25); $ny = $ty + (int)($s * 0.35);
+            imageline($im, $tx, $ty, $nx, $ny, $tc); $tx = $nx; $ty = $ny;
+            imagefilledpolygon($im, [$tx, $ty - (int)($s * 0.08), $tx + (int)($s * 0.1), $ty, $tx, $ty + (int)($s * 0.08), $tx - (int)($s * 0.1), $ty], $tc);
+        }
+        imagesetthickness($im, 1);
+        // string to the side
+        $sc = imagecolorallocatealpha($im, $line[0], $line[1], $line[2], 80);
+        imageline($im, $poly[2], $poly[3], $poly[2] + (int)($s * 1.6 * ($cx < $W / 2 ? -1 : 1)), $poly[3] + (int)($s * 2.2), $sc);
+    }
+    /** A splash of Holi colour: overlapping translucent blobs + a spray of dots. */
+    function se_fest_splash($im, int $cx, int $cy, int $r, array $cols, int $seed): void
+    {
+        imagealphablending($im, true); mt_srand(40 + $seed);
+        for ($i = 0; $i < 7; $i++) {
+            $c = $cols[($i + $seed) % count($cols)];
+            $a = imagecolorallocatealpha($im, $c[0], $c[1], $c[2], mt_rand(30, 70));
+            $rr = (int)($r * mt_rand(45, 100) / 100);
+            imagefilledellipse($im, $cx + mt_rand(-(int)($r * 0.5), (int)($r * 0.5)), $cy + mt_rand(-(int)($r * 0.5), (int)($r * 0.5)), $rr, $rr, $a);
+        }
+        for ($i = 0; $i < 26; $i++) {
+            $c = $cols[$i % count($cols)]; $ang = mt_rand(0, 628) / 100; $d = $r * mt_rand(55, 120) / 100;
+            $s = mt_rand(3, max(4, (int)($r * 0.06)));
+            imagefilledellipse($im, (int)($cx + cos($ang) * $d), (int)($cy + sin($ang) * $d), $s, $s, imagecolorallocatealpha($im, $c[0], $c[1], $c[2], 30));
+        }
+        mt_srand();
+    }
+    /** Snowflakes on the edges. */
+    function se_fest_snow($im, int $W, int $H, array $col, int $n): void
+    {
+        mt_srand(17); imagealphablending($im, true); $c = imagecolorallocatealpha($im, $col[0], $col[1], $col[2], 40);
+        $placed = 0; $tries = 0; imagesetthickness($im, 2);
+        while ($placed < $n && $tries < 800) {
+            $tries++; $x = mt_rand(0, $W); $y = mt_rand((int)($H * 0.04), (int)($H * 0.86));
+            if (se_fest_safe($x, $y, $W, $H)) continue;
+            $r = mt_rand((int)($W * 0.01), (int)($W * 0.024));
+            for ($k = 0; $k < 6; $k++) { $a = $k * M_PI / 3; imageline($im, $x, $y, (int)($x + cos($a) * $r), (int)($y + sin($a) * $r), $c); }
+            $placed++;
+        }
+        imagesetthickness($im, 1); mt_srand();
+    }
+    /** A simple Christmas tree standing on the bottom edge. */
+    function se_fest_tree($im, int $cx, int $by, int $w, array $green, array $star, array $ball): void
+    {
+        imagealphablending($im, true);
+        $h = (int)($w * 2.2);
+        imagefilledrectangle($im, $cx - (int)($w * 0.12), $by - (int)($w * 0.35), $cx + (int)($w * 0.12), $by, se_col($im, [120, 72, 40]));
+        for ($i = 0; $i < 3; $i++) {
+            $top = $by - (int)($w * 0.3) - (int)($h * (0.35 + $i * 0.25)); $bot = $by - (int)($w * 0.3) - (int)($h * $i * 0.22);
+            $hw = (int)($w * (1 - $i * 0.22));
+            imagefilledpolygon($im, [$cx, $top, $cx + $hw, $bot, $cx - $hw, $bot], se_col($im, se_mix($green, [0, 0, 0], $i * 0.08)));
+            imagefilledellipse($im, $cx + (int)($hw * 0.5), $bot - (int)($w * 0.12), (int)($w * 0.16), (int)($w * 0.16), se_col($im, $ball));
+            imagefilledellipse($im, $cx - (int)($hw * 0.45), $bot - (int)($w * 0.2), (int)($w * 0.13), (int)($w * 0.13), se_col($im, $star));
+        }
+        $sy = $by - (int)($w * 0.3) - (int)($h * 0.85);
+        se_star($im, $cx, $sy, (int)($w * 0.2), se_col($im, $star));
+    }
+    /** Ashoka chakra (24 spokes). */
+    function se_fest_chakra($im, int $cx, int $cy, int $r, array $col): void
+    {
+        imagealphablending($im, true); $c = se_col($im, $col);
+        imagesetthickness($im, max(2, (int)($r * 0.09)));
+        imageellipse($im, $cx, $cy, $r * 2, $r * 2, $c);
+        imagesetthickness($im, max(1, (int)($r * 0.04)));
+        for ($k = 0; $k < 24; $k++) { $a = $k * M_PI / 12; imageline($im, $cx, $cy, (int)($cx + cos($a) * $r * 0.92), (int)($cy + sin($a) * $r * 0.92), $c); }
+        imagesetthickness($im, 1);
+        imagefilledellipse($im, $cx, $cy, (int)($r * 0.3), (int)($r * 0.3), $c);
+    }
+    /** Toran bunting: triangles hanging from a line across the top. */
+    function se_fest_toran($im, int $W, int $y, int $s, array $cols): void
+    {
+        imagealphablending($im, true);
+        imagesetthickness($im, 3); imageline($im, 0, $y + 2, $W, $y + 2, se_col($im, [120, 53, 15])); imagesetthickness($im, 1);
+        $k = 0;
+        for ($x = 0; $x < $W; $x += (int)($s * 1.05)) {
+            $c = $cols[$k % count($cols)];
+            imagefilledpolygon($im, [$x, $y, $x + $s, $y, $x + (int)($s / 2), $y + (int)($s * 1.15)], se_col($im, $c));
+            imagefilledellipse($im, $x + (int)($s / 2), $y + (int)($s * 0.38), (int)($s * 0.26), (int)($s * 0.26), se_col($im, [255, 255, 255]));
+            imagefilledellipse($im, $x + (int)($s / 2), $y + (int)($s * 0.38), (int)($s * 0.13), (int)($s * 0.13), se_col($im, se_mix($c, [0, 0, 0], 0.3)));
+            $k++;
+        }
+    }
+    /** A crossed pair of dandiya sticks. */
+    function se_fest_dandiya($im, int $cx, int $cy, int $len, array $col, array $tip): void
+    {
+        imagealphablending($im, true);
+        imagesetthickness($im, max(3, (int)($len * 0.09)));
+        foreach ([1, -1] as $d) {
+            $x1 = $cx - (int)($len * 0.5 * $d); $y1 = $cy - (int)($len * 0.5); $x2 = $cx + (int)($len * 0.5 * $d); $y2 = $cy + (int)($len * 0.5);
+            imageline($im, $x1, $y1, $x2, $y2, se_col($im, $col));
+            imagefilledellipse($im, $x1, $y1, (int)($len * 0.2), (int)($len * 0.2), se_col($im, $tip));
+            imagefilledellipse($im, $x2, $y2, (int)($len * 0.16), (int)($len * 0.16), se_col($im, $tip));
+        }
+        imagesetthickness($im, 1);
+    }
+    /** Mirror-work circles along the side edges. */
+    function se_fest_mirrors($im, int $W, int $H, array $ring, array $fill): void
+    {
+        imagealphablending($im, true); $r = (int)($W * 0.018);
+        for ($y = (int)($H * 0.16); $y < $H * 0.86; $y += (int)($r * 3.4)) {
+            foreach ([(int)($W * 0.035), $W - (int)($W * 0.035)] as $x) {
+                imagefilledellipse($im, $x, $y, $r * 2, $r * 2, se_col($im, $ring));
+                imagefilledellipse($im, $x, $y, (int)($r * 1.3), (int)($r * 1.3), se_col($im, [235, 240, 245]));
+                imagefilledellipse($im, $x, $y, (int)($r * 0.5), (int)($r * 0.5), se_col($im, $fill));
+            }
+        }
     }
 
     /** A small filled diamond. */

@@ -24,7 +24,7 @@ $__scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https'
 $__host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
 // Derive the web root: strip /config, /admin, /client ... from script dir.
 $__docroot = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
-$__docroot = preg_replace('#/(admin|client|waiter|kitchen|reception|rider|app|api|r|install|cron|config|standee|templates|staffhub).*$#', '', $__docroot);
+$__docroot = preg_replace('#/(admin|client|waiter|kitchen|reception|rider|app|api|r|install|cron|config|standee|templates|staffhub|kiosk(?=/|$)|site(?=/|$)).*$#', '', $__docroot);
 $__docroot = rtrim($__docroot, '/');
 define('BASE_URL', rtrim($__scheme . '://' . $__host . $__docroot, '/'));
 
@@ -92,6 +92,7 @@ require CONFIG_PATH . '/captcha.php';    // anti-bot check on login / OTP / sign
 require CONFIG_PATH . '/ops.php';        // POS, khata, inventory, stations, delivery helpers
 require CONFIG_PATH . '/growth.php';     // v1.19: marketing, rewards, menu boosters
 require CONFIG_PATH . '/staffops.php';   // v1.20: staff, reports & multi-outlet
+require CONFIG_PATH . '/bizpack.php';    // v1.21: business, online presence & AI
 
 // Apply saved timezone / idle-timeout once DB helpers are available.
 if (isset($pdo)) {

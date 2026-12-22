@@ -353,6 +353,32 @@ function planFeatureRegistry(): array {
         'owner_widget'    => ['label' => 'Owner Today Widget',              'group' => 'Staff & Accounts', 'default' => true],
         // Multi-outlet (v1.20) — number of outlets comes from the plan's Max Outlets.
         'multi_outlet'    => ['label' => 'Multi-Outlet (HQ, central menu, royalty, stock transfer)', 'group' => 'Multi-outlet', 'default' => true],
+        // Business (v1.21)
+        'cloud_brands'    => ['label' => 'Cloud Kitchen Brands',           'group' => 'Business', 'default' => true],
+        'approvals'       => ['label' => 'Owner Approval (big discount / void / cancel)', 'group' => 'Business', 'default' => true],
+        'corporate'       => ['label' => 'Corporate / Office Monthly Billing', 'group' => 'Business', 'default' => true],
+        'catering'        => ['label' => 'Catering & Party Booking',       'group' => 'Business', 'default' => true],
+        'banquet'         => ['label' => 'Banquet / Hall Booking',         'group' => 'Business', 'default' => true],
+        // Online presence (v1.21)
+        'mini_website'    => ['label' => 'Restaurant Mini Website',        'group' => 'Online Presence', 'default' => true],
+        'google_profile'  => ['label' => 'Google Business Kit (schema + hours)', 'group' => 'Online Presence', 'default' => true],
+        'social_post'     => ['label' => 'Instagram Post Maker',           'group' => 'Online Presence', 'default' => true],
+        'poster_maker'    => ['label' => 'Offer Poster / Status Maker',    'group' => 'Online Presence', 'default' => true],
+        'menu_pdf'        => ['label' => 'Print-ready Menu Card / PDF',    'group' => 'Online Presence', 'default' => true],
+        'directory_listing' => ['label' => 'Listing in Restaurant Directory', 'group' => 'Online Presence', 'default' => true],
+        'announcements'   => ['label' => 'Events / Live Music on Menu',    'group' => 'Online Presence', 'default' => true],
+        'festival_standees' => ['label' => 'Festival Table Tent Designs',  'group' => 'Online Presence', 'default' => true],
+        'social_wifi'     => ['label' => 'Wi-Fi & Social Links on Menu',   'group' => 'Online Presence', 'default' => true],
+        // AI & modern (v1.21)
+        'voice_order'     => ['label' => 'Voice Ordering on Menu',         'group' => 'AI & Modern', 'default' => true],
+        'ai_forecast'     => ['label' => 'AI Demand Forecast',             'group' => 'AI & Modern', 'default' => true],
+        'ai_pricing'      => ['label' => 'AI Price Suggestions',           'group' => 'AI & Modern', 'default' => true],
+        'ai_review_reply' => ['label' => 'AI Review Reply',                'group' => 'AI & Modern', 'default' => true],
+        'ai_photo_enhance'=> ['label' => 'Food Photo Enhancer',            'group' => 'AI & Modern', 'default' => true],
+        'kds_voice'       => ['label' => 'Kitchen Voice Alerts',           'group' => 'AI & Modern', 'default' => true],
+        'guest_recognition' => ['label' => 'Guest Recognition (by phone)', 'group' => 'AI & Modern', 'default' => true],
+        'kiosk'           => ['label' => 'Self-order Kiosk Mode',          'group' => 'AI & Modern', 'default' => true],
+        'offline_pos'     => ['label' => 'Offline POS Billing',            'group' => 'AI & Modern', 'default' => true],
         // Customers & marketing
         'coupons'         => ['label' => 'Discount Coupons',               'group' => 'Customers',  'default' => true],
         'loyalty'         => ['label' => 'Loyalty Points',                 'group' => 'Customers',  'default' => true],
@@ -369,7 +395,7 @@ function planFeatureRegistry(): array {
         'multi_language'  => ['label' => 'Multi-Language Menu',            'group' => 'Menu & Branding', 'default' => false],
         'tv_board'        => ['label' => 'TV Menu Board',                  'group' => 'Menu & Branding', 'default' => true],
         'remove_branding' => ['label' => 'Remove Branding + Premium Designs', 'group' => 'Menu & Branding', 'default' => false],
-        'custom_domain'   => ['label' => 'Custom Domain (coming soon)',    'group' => 'Menu & Branding', 'default' => false],
+        'custom_domain'   => ['label' => 'Custom Domain',    'group' => 'Menu & Branding', 'default' => false],
     ];
 }
 
@@ -1126,7 +1152,7 @@ function loadLang(?string $code = null): array {
     global $__lang;
     if ($__lang !== null && $code === null) return $__lang;
     $code = $code ?: ($_SESSION['lang'] ?? getSetting('default_language', 'en'));
-    $code = in_array($code, ['en', 'gu', 'hi', 'mr', 'ta']) ? $code : 'en';
+    $code = in_array($code, ['en', 'gu', 'hi', 'mr', 'ta'], true) ? $code : 'en';
     $file = LANG_PATH . '/' . $code . '.php';
     $__lang = file_exists($file) ? require $file : [];
     // v1.19 extra menu languages fall back to English for missing words.

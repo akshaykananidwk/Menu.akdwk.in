@@ -590,7 +590,9 @@ function happyHourBanner(int $tid): string {
 
 /** Extra menu languages (besides English and Gujarati). */
 function menuExtraLangs(): array {
-    return ['hi' => 'हिन्दी', 'mr' => 'मराठी', 'ta' => 'தமிழ்'];
+    // v1.21: more languages (dish names via AI translation; screen words fall back to English).
+    return ['hi' => 'हिन्दी', 'mr' => 'मराठी', 'ta' => 'தமிழ்', 'te' => 'తెలుగు', 'kn' => 'ಕನ್ನಡ', 'ml' => 'മലയാളം',
+            'bn' => 'বাংলা', 'pa' => 'ਪੰਜਾਬੀ', 'or' => 'ଓଡ଼ିଆ', 'fr' => 'Français'];
 }
 
 /** Languages the restaurant shows: en, gu + chosen extras. */

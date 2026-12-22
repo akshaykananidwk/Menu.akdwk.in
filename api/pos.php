@@ -36,6 +36,8 @@ function posBody(): array {
 function posNeedPin(int $tid): void {
     $hash = (string)tset($tid, 'manager_pin', '');
     if ($hash === '') return;
+    // v1.21: an owner approval (from the phone) works in place of the PIN.
+    if (function_exists('apprConsume') && apprConsume($tid, (int)(posBody()['approval_id'] ?? 0), (int)(posBody()['order_id'] ?? 0))) return;
     $pin = (string)(posBody()['pin'] ?? '');
     if ($pin === '' || !password_verify($pin, $hash)) { jsonError('Manager PIN is required for this.', 403, ['need_pin' => true]); }
 }
@@ -162,6 +164,8 @@ try {
                 'agg_zomato' => (float)tset($tid, 'agg_zomato', '0'), 'agg_swiggy' => (float)tset($tid, 'agg_swiggy', '0'),
             ],
             'features' => ['khata' => planHasFeature($tid, 'khata'), 'aggregators' => planHasFeature($tid, 'aggregators'),
+                           'offline' => planHasFeature($tid, 'offline_pos'), 'approvals' => function_exists('apprConfig') && apprConfig($tid)['on'],
+                           'guest' => planHasFeature($tid, 'guest_recognition'),
                            'delivery' => planHasFeature($tid, 'delivery'), 'gift_cards' => planHasFeature($tid, 'gift_cards'), 'tips' => planHasFeature($tid, 'tips')],
             'staff' => db_all("SELECT id, name FROM " . tbl('staff') . " WHERE tenant_id = :t AND status = 1 ORDER BY name", [':t' => $tid]),   // v1.20 tips
             'tax' => ['cgst' => (float)$tenant['cgst'], 'sgst' => (float)$tenant['sgst'], 'svc' => (float)$tenant['service_charge']],
@@ -255,6 +259,11 @@ try {
         $type = ($b['type'] ?? 'pct') === 'flat' ? 'flat' : 'pct';
         $val = max(0, (float)($b['value'] ?? 0));
         if ($type === 'pct' && $val > 100) { jsonError('Discount cannot be more than 100%.'); }
+        if ($val > 0 && function_exists('apprGate')) {   // v1.21 owner approval for a big discount
+            $gross = (float)$o['subtotal'] + (float)$o['tax'] + (float)$o['service_charge'];
+            $dAmt = $type === 'pct' ? $gross * $val / 100 : $val;
+            apprGate($tid, 'discount', (int)$o['id'], round($dAmt, 2), $gross > 0 ? $dAmt / $gross * 100 : 100, (int)($b['approval_id'] ?? 0), (string)($b['pin'] ?? ''));
+        }
         if ($val > 0) { posNeedPin($tid); }
         orderMetaSave((int)$o['id'], $tid, ['discount_note' => $val > 0 ? json_encode(['t' => $type, 'v' => $val, 'r' => mb_substr(trim((string)($b['reason'] ?? '')), 0, 80)]) : null]);
         if ($val <= 0) { db_update('orders', ['discount' => 0], ['id' => $o['id']]); }
@@ -267,6 +276,7 @@ try {
         $line = db_one('SELECT * FROM ' . tbl('order_items') . ' WHERE id = :l AND order_id = :o', [':l' => (int)($b['line_id'] ?? 0), ':o' => $o['id']]);
         if (!$line) { jsonError('Line not found.'); }
         $pct = max(0, min(100, (float)($b['pct'] ?? 0)));
+        if ($pct > 0 && function_exists('apprGate')) { apprGate($tid, 'line_discount', (int)$o['id'], round((float)$line['price'] * (int)$line['qty'] * $pct / 100, 2), $pct, (int)($b['approval_id'] ?? 0), (string)($b['pin'] ?? '')); }
         if ($pct > 0) { posNeedPin($tid); }
         $net = round((float)$line['price'] * (int)$line['qty'] * (100 - $pct) / 100, 2);
         $note = trim(preg_replace('/\s*\[-[\d.]+%\]$/', '', (string)$line['notes']));
@@ -277,9 +287,10 @@ try {
 
     if ($action === 'void_line') {
         $o = posOrder($tid, (int)($b['order_id'] ?? 0));
-        posNeedPin($tid);
         $line = db_one('SELECT * FROM ' . tbl('order_items') . ' WHERE id = :l AND order_id = :o', [':l' => (int)($b['line_id'] ?? 0), ':o' => $o['id']]);
         if (!$line) { jsonError('Line not found.'); }
+        if (function_exists('apprGate')) { apprGate($tid, 'void_line', (int)$o['id'], (float)$line['total'], 0, (int)($b['approval_id'] ?? 0), (string)($b['pin'] ?? '')); }   // v1.21
+        posNeedPin($tid);
         if ((int)db_val('SELECT COUNT(*) FROM ' . tbl('order_items') . ' WHERE order_id = :o', [':o' => $o['id']]) <= 1) { jsonError('This is the last item — cancel the order instead.'); }
         db_query('DELETE FROM ' . tbl('order_items') . ' WHERE id = :l', [':l' => $line['id']]);
         if ($line['item_id']) {   // give the stock back for this line
@@ -298,9 +309,10 @@ try {
 
     if ($action === 'nc') {
         $o = posOrder($tid, (int)($b['order_id'] ?? 0));
-        posNeedPin($tid);
         $reason = mb_substr(trim((string)($b['reason'] ?? '')), 0, 160);
         if ($reason === '') { jsonError('Please write a reason (guest, staff meal, complaint …).'); }
+        if (function_exists('apprGate')) { apprGate($tid, 'nc', (int)$o['id'], (float)$o['subtotal'] + (float)$o['tax'] + (float)$o['service_charge'], 100, (int)($b['approval_id'] ?? 0), (string)($b['pin'] ?? '')); }   // v1.21
+        posNeedPin($tid);
         orderMetaSave((int)$o['id'], $tid, ['nc' => 1, 'nc_reason' => $reason]);
         posRecompute($tid, (int)$o['id']);
         db_update('orders', ['status' => 'completed', 'payment_status' => 'paid', 'payment_mode' => 'nc'], ['id' => $o['id']]);
@@ -417,6 +429,61 @@ try {
         }
         posRecompute($tid, (int)$into['id']);
         jsonSuccess('Orders merged.', ['order' => posOrderFull($tid, (int)$into['id'])]);
+    }
+
+    // v1.21: bills made while the internet was down, sent once it is back.
+    if ($action === 'offline_sync') {
+        if (!planHasFeature($tid, 'offline_pos')) { jsonError('Offline billing is not included in your plan.', 403); }
+        $done = [];
+        foreach (array_slice((array)($b['bills'] ?? []), 0, 100) as $bill) {
+            $lid = preg_replace('/[^A-Za-z0-9_-]/', '', (string)($bill['local_id'] ?? ''));
+            if ($lid === '' || strlen($lid) > 40) continue;
+            $have = db_one('SELECT o.id, o.order_no FROM ' . tbl('offline_bills') . ' ob JOIN ' . tbl('orders') . ' o ON o.id = ob.order_id WHERE ob.tenant_id = :t AND ob.local_id = :l', [':t' => $tid, ':l' => $lid]);
+            if ($have) { $done[] = ['local_id' => $lid, 'order_id' => (int)$have['id'], 'order_no' => $have['order_no'], 'dup' => true]; continue; }
+            // Only dishes still on the menu (posPriceLines would stop the whole sync on a missing one).
+            $okItems = array_values(array_filter((array)($bill['items'] ?? []), fn($ci) => is_array($ci) && (int)($ci['id'] ?? 0) > 0
+                && db_val('SELECT id FROM ' . tbl('items') . ' WHERE id = :i AND tenant_id = :t AND status = 1', [':i' => (int)$ci['id'], ':t' => $tid])));
+            $lines = $okItems ? posPriceLines($tid, $okItems) : [];
+            if (!$lines) { $done[] = ['local_id' => $lid, 'error' => 'No valid items']; continue; }
+            $type = in_array($bill['order_type'] ?? '', ['dinein', 'takeaway', 'delivery'], true) ? $bill['order_type'] : 'takeaway';
+            $tableId = (int)($bill['table_id'] ?? 0) ?: null;
+            if ($tableId && !db_val('SELECT id FROM ' . tbl('tables') . ' WHERE id = :i AND tenant_id = :t', [':i' => $tableId, ':t' => $tid])) { $tableId = null; }
+            $ts = strtotime((string)($bill['created_at'] ?? '')) ?: time();
+            if ($ts > time() + 300 || $ts < time() - 7 * 86400) { $ts = time(); }
+            $offTotal = round((float)($bill['total'] ?? 0), 2);
+            $orderId = (int)db_insert('orders', [
+                'tenant_id' => $tid, 'order_no' => nextOrderNo($tid), 'table_id' => $type === 'dinein' ? $tableId : null,
+                'customer_name' => mb_substr(trim((string)($bill['customer_name'] ?? '')), 0, 120) ?: 'Walk-in',
+                'customer_mobile' => preg_replace('/\D/', '', (string)($bill['customer_mobile'] ?? '')) ?: null,
+                'order_type' => $type, 'payment_mode' => 'cash', 'payment_status' => 'paid', 'status' => 'completed',
+                'notes' => mb_substr('Offline bill ' . $lid . ($offTotal > 0 ? ' (' . money($offTotal) . ')' : ''), 0, 255),
+                'created_at' => date('Y-m-d H:i:s', $ts),
+            ]);
+            foreach ($lines as $ln) { $ln['order_id'] = $orderId; db_insert('order_items', $ln); }
+            orderAfterCreate($orderId, $tid, 'pos');
+            $o = posRecompute($tid, $orderId);
+            $pays = [];
+            foreach ((array)($bill['payments'] ?? []) as $p) {
+                $mode = in_array($p['mode'] ?? '', ['cash', 'upi', 'card'], true) ? $p['mode'] : 'cash';
+                $amt = round((float)($p['amount'] ?? 0), 2);
+                if ($amt > 0) $pays[] = ['mode' => $mode, 'amount' => $amt];
+            }
+            if (!$pays) { $pays[] = ['mode' => 'cash', 'amount' => (float)$o['total']]; }
+            // Payments were taken on the offline total; keep the server total as the bill, note the gap if prices changed.
+            $paid = round(array_sum(array_column($pays, 'amount')), 2);
+            if (abs($paid - (float)$o['total']) > 0.009) {
+                $last = count($pays) - 1; $pays[$last]['amount'] = round(max(0, $pays[$last]['amount'] + (float)$o['total'] - $paid), 2);
+                db_update('orders', ['notes' => mb_substr('Offline bill ' . $lid . ': collected ' . money($paid) . ', menu price now ' . money($o['total']), 0, 255)], ['id' => $orderId]);
+            }
+            foreach ($pays as $p) { if ($p['amount'] > 0) db_insert('order_payments', ['order_id' => $orderId, 'tenant_id' => $tid, 'mode' => $p['mode'], 'amount' => $p['amount'], 'ref' => 'offline']); }
+            $modes = array_values(array_unique(array_column($pays, 'mode')));
+            db_update('orders', ['payment_mode' => count($modes) === 1 ? $modes[0] : 'split', 'created_at' => date('Y-m-d H:i:s', $ts)], ['id' => $orderId]);
+            orderAfterStatus($orderId, $tid, 'completed');
+            db_insert('offline_bills', ['tenant_id' => $tid, 'local_id' => $lid, 'order_id' => $orderId]);
+            $done[] = ['local_id' => $lid, 'order_id' => $orderId, 'order_no' => $o['order_no'], 'total' => (float)$o['total']];
+        }
+        $ok = count(array_filter($done, fn($d) => empty($d['error'])));
+        jsonSuccess($ok . ' offline bill(s) saved.', ['results' => $done]);
     }
 
     if ($action === 'settings_save') {

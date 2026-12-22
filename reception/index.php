@@ -244,7 +244,16 @@ window.adv=function(id,status){
   if(status==='cancelled'){ reason=prompt('Cancel this order? Type the reason:',''); if(reason===null) return; }
   fetch(B+'/api/order.php?action=status',{method:'POST',
     headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':CSRF},
-    body:new URLSearchParams({order_id:id,status:status,reason:reason,csrf_token:CSRF}).toString()}).then(r=>r.json()).then(res=>{ if(res&&res.status!=='success'&&res.message) alert(res.message); pollOrders(); });
+    body:new URLSearchParams({order_id:id,status:status,reason:reason,csrf_token:CSRF}).toString()}).then(r=>r.json()).then(res=>{
+      // v1.21: when the owner must approve, offer to send the request on WhatsApp.
+      if(res&&res.status!=='success'&&res.data&&res.data.need_approval){
+        if(confirm((res.message||'Owner approval needed.')+'\\n\\nSend this request to the owner on WhatsApp?')){
+          fetch(B+'/api/order.php?action=status',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':CSRF},
+            body:new URLSearchParams({order_id:id,status:status,reason:reason,ask_owner:1,csrf_token:CSRF}).toString()}).then(r=>r.json()).then(x=>{ alert((x&&x.message)||'Sent.'); pollOrders(); });
+        }
+        return;
+      }
+      if(res&&res.status!=='success'&&res.message) alert(res.message); pollOrders(); });
 };
 const SVCLABEL={call:'🔔 Call Waiter',bill:'🧾 Bring Bill',water:'💧 Water',clean:'🧹 Clean Table'};
 function pollSvc(){

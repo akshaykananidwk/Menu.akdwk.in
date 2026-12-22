@@ -17,6 +17,8 @@ uploads/staff/*
 uploads/checklist/*
 uploads/reports/*
 uploads/expenses/*
+uploads/brands/*
+uploads/site/*
 !uploads/**/.gitkeep
 
 # Backups / update workspace / cache

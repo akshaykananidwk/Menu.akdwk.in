@@ -86,6 +86,10 @@ $canOrder = $tenant['ordering_mode'] !== 'view_only';
       <?= cnav('accounts',$activeNav,'/client/accounts.php','bi-calculator-fill','P&L, GST & Expenses') ?>
       <?= cnav('bizinsights',$activeNav,'/client/bizinsights.php','bi-graph-up-arrow','Business Insights') ?>
       <?= cnav('outlets',$activeNav,'/client/outlets.php','bi-buildings','Outlets / Branches') ?>
+      <div class="nav-section">Business &amp; Online</div>
+      <?= cnav('business',$activeNav,'/client/business.php','bi-briefcase','Brands, Company & Events') ?>
+      <?= cnav('website',$activeNav,'/client/website.php','bi-globe2','Website & Marketing') ?>
+      <?= cnav('aitools',$activeNav,'/client/aitools.php','bi-robot','AI & Modern Tools') ?>
       <div class="nav-section">Account</div>
       <?= cnav('plans',$activeNav,'/client/plans.php','bi-gem','Plans & Billing') ?>
       <?= cnav('referrals',$activeNav,'/client/referrals.php','bi-gift','Refer & Earn') ?>

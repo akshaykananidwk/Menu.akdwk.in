@@ -45,6 +45,13 @@ if (!function_exists('standee_palettes')) {
             't10' => ['name' => 'Ocean Blue',    'c1' => '#2563eb', 'c2' => '#1a3a8f', 'accent' => '#f5c542', 'onbg' => '#ffffff', 'ink' => '#16305e'],
             't11' => ['name' => 'Magenta Pop',   'c1' => '#c026d3', 'c2' => '#701a75', 'accent' => '#fde047', 'onbg' => '#ffffff', 'ink' => '#4a044e'],
             't12' => ['name' => 'Indigo Night',  'c1' => '#4f46e5', 'c2' => '#2b2870', 'accent' => '#f0abfc', 'onbg' => '#ffffff', 'ink' => '#1e1b4b'],
+            // v1.21 festival themes
+            't13' => ['name' => 'Diwali Gold',   'c1' => '#b45309', 'c2' => '#7c2d12', 'accent' => '#fbbf24', 'onbg' => '#ffffff', 'ink' => '#451a03'],
+            't14' => ['name' => 'Kite Sky',      'c1' => '#0284c7', 'c2' => '#075985', 'accent' => '#f97316', 'onbg' => '#ffffff', 'ink' => '#0c4a6e'],
+            't15' => ['name' => 'Holi Splash',   'c1' => '#db2777', 'c2' => '#7e22ce', 'accent' => '#16a34a', 'onbg' => '#ffffff', 'ink' => '#500724'],
+            't16' => ['name' => 'Christmas',     'c1' => '#b91c1c', 'c2' => '#166534', 'accent' => '#eab308', 'onbg' => '#ffffff', 'ink' => '#3f0d0d'],
+            't17' => ['name' => 'Tiranga',       'c1' => '#f97316', 'c2' => '#15803d', 'accent' => '#1e3a8a', 'onbg' => '#ffffff', 'ink' => '#1f2937'],
+            't18' => ['name' => 'Navratri',      'c1' => '#e11d48', 'c2' => '#9d174d', 'accent' => '#f59e0b', 'onbg' => '#ffffff', 'ink' => '#4c0519'],
         ];
     }
 
@@ -68,6 +75,13 @@ if (!function_exists('standee_palettes')) {
             'sidebar'    => ['name' => 'Side Bar',         'style' => 'sidebar',    'group' => 'Bold',    'palettes' => ['t6', 't8', 't4']],
             'rangoli'    => ['name' => 'Rangoli Corners',  'style' => 'rangoli',    'group' => 'Festive', 'palettes' => ['t1', 't2', 't11']],
             'arch'       => ['name' => 'Arch Window',      'style' => 'arch',       'group' => 'Elegant', 'palettes' => ['t5', 't8', 't12']],
+            // v1.21 festival table tents
+            'diwali'     => ['name' => 'Diwali Diyas',     'style' => 'diwali',     'group' => 'Festival', 'palettes' => ['t13', 't1', 't9']],
+            'kites'      => ['name' => 'Uttarayan Kites',  'style' => 'kites',      'group' => 'Festival', 'palettes' => ['t14', 't10', 't2']],
+            'holi'       => ['name' => 'Holi Colours',     'style' => 'holi',       'group' => 'Festival', 'palettes' => ['t15', 't11', 't7']],
+            'xmas'       => ['name' => 'Christmas',        'style' => 'xmas',       'group' => 'Festival', 'palettes' => ['t16', 't6']],
+            'tiranga'    => ['name' => 'Independence Day', 'style' => 'tiranga',    'group' => 'Festival', 'palettes' => ['t17']],
+            'garba'      => ['name' => 'Navratri Garba',   'style' => 'garba',      'group' => 'Festival', 'palettes' => ['t18', 't2', 't4']],
         ];
     }
 

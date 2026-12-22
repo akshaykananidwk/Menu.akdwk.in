@@ -88,6 +88,7 @@ function orderAfterCreate(int $orderId, int $tid, string $source, array $meta = 
     orderMetaSave($orderId, $tid, ['source' => $source] + $meta);
     orderStatusLog($orderId, 'new');
     invConsumeOrder($orderId, $tid);
+    if (function_exists('bizTagOrderBrand')) { bizTagOrderBrand($orderId, $tid, $source); }   // v1.21 cloud-kitchen brand
 }
 
 /** Called on every status change. */
