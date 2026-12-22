@@ -84,6 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postedRole !== '') {
     <button class="role" onclick="pick('reception')"><i class="bi bi-clipboard2-check"></i><b>Reception</b><span>Run the floor</span></button>
     <button class="role" onclick="pick('rider')"><i class="bi bi-scooter"></i><b>Delivery</b><span>Rider app</span></button>
   </div>
+  <a href="<?= e(BASE_URL) ?>/staffhub/index.php" id="hubLink" class="back <?= $postedRole !== '' ? 'hidden' : '' ?>" style="text-decoration:none;display:inline-block;margin-top:18px"><i class="bi bi-fingerprint"></i> Attendance · Checklist · My shift</a>
 
   <!-- STEP 2: login -->
   <div id="loginBox" class="card2 <?= $postedRole === '' ? 'hidden' : '' ?>">
@@ -112,13 +113,13 @@ function pick(r){
   document.getElementById('roleField').value=r;
   document.getElementById('roleIcon').className='bi '+ROLE[r][0];
   document.getElementById('roleName').textContent=ROLE[r][1];
-  document.getElementById('rolePick').classList.add('hidden');
+  document.getElementById('rolePick').classList.add('hidden'); document.getElementById('hubLink').classList.add('hidden');
   document.getElementById('loginBox').classList.remove('hidden');
   setTimeout(()=>document.getElementById('rcode').focus(),80);
 }
 function backToRoles(){
   document.getElementById('loginBox').classList.add('hidden');
-  document.getElementById('rolePick').classList.remove('hidden');
+  document.getElementById('rolePick').classList.remove('hidden'); document.getElementById('hubLink').classList.remove('hidden');
 }
 <?php if ($postedRole !== ''): ?>
 (function(){ const r='<?= e($postedRole) ?>'; if(ROLE[r]){ document.getElementById('roleIcon').className='bi '+ROLE[r][0]; document.getElementById('roleName').textContent=ROLE[r][1]; } })();

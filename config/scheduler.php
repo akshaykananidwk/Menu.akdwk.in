@@ -84,6 +84,12 @@ function cronRegistry(): array {
             'desc' => 'Birthday / anniversary wishes with a coupon, "we miss you" offers and review requests after orders.',
         ],
         [
+            'key' => 'staff_reports', 'title' => 'Staff Shifts, Sales Picture & Outlet Sync',
+            'interval' => 15, 'at_hour' => null, 'default_enabled' => 1,
+            'handler' => 'cron_job_staff_reports',
+            'desc' => "Nightly sales picture on WhatsApp, tomorrow's shift reminders to staff, and branch plan sync (v1.20).",
+        ],
+        [
             'key' => 'db_backup', 'title' => 'Database Backup',
             'interval' => 0, 'at_hour' => 3, 'default_enabled' => 0,
             'handler' => 'cron_job_db_backup',

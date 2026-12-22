@@ -30,6 +30,7 @@ body{background:#f2f4f7;font-family:system-ui,-apple-system,'Segoe UI',sans-seri
 <div class="top">
   <div><i class="bi bi-scooter"></i> <b><?= e($name ?: 'Rider') ?></b><div class="small opacity-75"><?= e($tenant['restaurant_name'] ?? '') ?></div></div>
   <div class="text-end"><label class="form-check form-switch mb-0 small"><input class="form-check-input" type="checkbox" id="shareLoc"> Live location</label>
+    <a href="<?= e(BASE_URL) ?>/staffhub/index.php" class="small text-white-50 me-2"><i class="bi bi-fingerprint"></i> Attendance</a>
     <a href="<?= e(BASE_URL) ?>/rider/logout.php" class="small text-white-50">Logout</a></div>
 </div>
 <div id="locMsg" class="loc text-center text-muted mt-2"></div>

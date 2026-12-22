@@ -13,6 +13,14 @@ $staffId = (int)($_SESSION['staff_id'] ?? 0);
 $tenant = db_one('SELECT * FROM ' . tbl('tenants') . ' WHERE id = :i', [':i' => $tid]);
 $menu   = getTenantMenu($tid);
 $tables = db_all('SELECT id, table_no, qr_token, status FROM ' . tbl('tables') . ' WHERE tenant_id = :t ORDER BY table_no', [':t' => $tid]);
+// v1.20: tables assigned to this waiter come first; others hidden when the owner turned off "see all tables".
+$myTables = function_exists('staffTableFilter') ? staffTableFilter($tid, $staffId) : null;
+if ($myTables) {
+    $seeAll = staffCan('all_tables');
+    $mine = array_values(array_filter($tables, fn($t) => in_array((int)$t['id'], $myTables, true)));
+    foreach ($mine as &$m) { $m['mine'] = true; } unset($m);
+    $tables = $seeAll ? array_merge($mine, array_values(array_filter($tables, fn($t) => !in_array((int)$t['id'], $myTables, true)))) : $mine;
+}
 $currency = $tenant['currency'] ?: '₹';
 
 // Waiter's own recent orders.
@@ -46,7 +54,8 @@ body{background:#f2f4f8;padding-bottom:90px;font-family:system-ui}
 <div class="topbar">
   <div><i class="bi bi-person-badge"></i> <strong><?= e($_SESSION['staff_name'] ?? 'Waiter') ?></strong>
     <div class="small opacity-75"><?= e($tenant['restaurant_name']) ?></div></div>
-  <a href="<?= e(BASE_URL) ?>/waiter/logout.php" class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i></a>
+  <div><a href="<?= e(BASE_URL) ?>/staffhub/index.php" class="btn btn-sm btn-outline-light me-1" title="Attendance, checklist, shift"><i class="bi bi-fingerprint"></i></a>
+  <a href="<?= e(BASE_URL) ?>/waiter/logout.php" class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i></a></div>
 </div>
 
 <div class="p-3 bg-white">
@@ -55,7 +64,7 @@ body{background:#f2f4f8;padding-bottom:90px;font-family:system-ui}
     <option value="">— Choose table —</option>
     <?php foreach ($tables as $t): ?>
       <option value="<?= e($t['qr_token']) ?>" data-no="<?= e($t['table_no']) ?>">
-        Table <?= e($t['table_no']) ?> (<?= e(ucfirst($t['status'])) ?>)</option>
+        <?= !empty($t['mine']) ? '★ ' : '' ?>Table <?= e($t['table_no']) ?> (<?= e(ucfirst($t['status'])) ?>)</option>
     <?php endforeach; ?>
   </select>
 </div>

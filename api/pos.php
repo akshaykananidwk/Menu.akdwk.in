@@ -162,7 +162,8 @@ try {
                 'agg_zomato' => (float)tset($tid, 'agg_zomato', '0'), 'agg_swiggy' => (float)tset($tid, 'agg_swiggy', '0'),
             ],
             'features' => ['khata' => planHasFeature($tid, 'khata'), 'aggregators' => planHasFeature($tid, 'aggregators'),
-                           'delivery' => planHasFeature($tid, 'delivery'), 'gift_cards' => planHasFeature($tid, 'gift_cards')],
+                           'delivery' => planHasFeature($tid, 'delivery'), 'gift_cards' => planHasFeature($tid, 'gift_cards'), 'tips' => planHasFeature($tid, 'tips')],
+            'staff' => db_all("SELECT id, name FROM " . tbl('staff') . " WHERE tenant_id = :t AND status = 1 ORDER BY name", [':t' => $tid]),   // v1.20 tips
             'tax' => ['cgst' => (float)$tenant['cgst'], 'sgst' => (float)$tenant['sgst'], 'svc' => (float)$tenant['service_charge']],
         ]);
     }
@@ -289,6 +290,7 @@ try {
                 invAfterStockChange($tid, [(int)$r['material_id']]);
             }
         }
+        voidLog($tid, $o, 'item', $line['item_name'] . ($line['variant_label'] ? ' (' . $line['variant_label'] . ')' : ''), (int)$line['qty'], (float)$line['total'], (string)($b['reason'] ?? ''), $o['status']);   // v1.20
         logActivity('client', $tid, 'Voided ' . $line['qty'] . '× ' . $line['item_name'] . ' on ' . $o['order_no'] . ' (' . mb_substr(trim((string)($b['reason'] ?? '')), 0, 80) . ')');
         posRecompute($tid, (int)$o['id']);
         jsonSuccess('Item removed.', ['order' => posOrderFull($tid, (int)$o['id'])]);
@@ -373,6 +375,15 @@ try {
         if ($khataId) { orderMetaSave((int)$o['id'], $tid, ['khata_id' => $khataId]); }
         if ($o['status'] !== 'completed') { orderAfterStatus((int)$o['id'], $tid, 'completed'); }
         if ($o['table_id']) { db_update('tables', ['status' => 'free'], ['id' => $o['table_id']]); }
+        // v1.20: tip given with the bill (kept outside the bill total).
+        $tip = round((float)($b['tip'] ?? 0), 2);
+        if ($tip > 0 && $tip <= 100000 && planHasFeature($tid, 'tips')) {
+            $tipStaff = (int)($b['tip_staff_id'] ?? 0);
+            if ($tipStaff && !db_val('SELECT id FROM ' . tbl('staff') . ' WHERE id = :s AND tenant_id = :t', [':s' => $tipStaff, ':t' => $tid])) { $tipStaff = 0; }
+            db_query('DELETE FROM ' . tbl('order_tips') . ' WHERE order_id = :o AND tenant_id = :t', [':o' => $o['id'], ':t' => $tid]);
+            db_insert('order_tips', ['tenant_id' => $tid, 'order_id' => $o['id'], 'staff_id' => $tipStaff ?: ($o['staff_id'] ?: null),
+                'amount' => $tip, 'mode' => in_array($b['tip_mode'] ?? '', ['cash', 'upi', 'card'], true) ? $b['tip_mode'] : 'cash']);
+        }
         jsonSuccess('Bill settled.', ['order' => posOrderFull($tid, (int)$o['id']), 'change' => round($paid - $total, 2)]);
     }
 

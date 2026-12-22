@@ -366,10 +366,10 @@ function openOrder(id){
 
 // Advance/cancel via the legacy status action (kept for KOT compatibility).
 function advance(id,status){
-  const go = () => AK.post(CFG.base+'/api/order.php?action=status', {order_id:id, status:status}).then(res=>{
+  const go = (reason) => AK.post(CFG.base+'/api/order.php?action=status', {order_id:id, status:status, reason:reason||''}).then(res=>{
     AK.handle(res, ()=>{ if(omModal) omModal.hide(); poll(); loadHistory(); });
   });
-  if(status==='cancelled'){ AK.confirm('Cancel this order?').then(ok=>{ if(ok) go(); }); }
+  if(status==='cancelled'){ Swal.fire({title:'Cancel this order?',input:'text',inputPlaceholder:'Reason (optional) — shows in the Cancel / Void report',showCancelButton:true,confirmButtonText:'Yes, cancel',confirmButtonColor:'#dc3545'}).then(r=>{ if(r.isConfirmed) go(r.value); }); }
   else go();
 }
 

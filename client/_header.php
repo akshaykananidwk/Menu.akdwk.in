@@ -81,6 +81,11 @@ $canOrder = $tenant['ordering_mode'] !== 'view_only';
       <?= cnav('marketing',$activeNav,'/client/marketing.php','bi-megaphone','Marketing') ?>
       <?= cnav('rewards',$activeNav,'/client/rewards.php','bi-gift','Rewards & Gift Cards') ?>
       <?= cnav('menuplus',$activeNav,'/client/menuplus.php','bi-stars','Menu Boost') ?>
+      <div class="nav-section">Staff &amp; Accounts</div>
+      <?= cnav('team',$activeNav,'/client/team.php','bi-person-check','Team (Attendance & Salary)') ?>
+      <?= cnav('accounts',$activeNav,'/client/accounts.php','bi-calculator-fill','P&L, GST & Expenses') ?>
+      <?= cnav('bizinsights',$activeNav,'/client/bizinsights.php','bi-graph-up-arrow','Business Insights') ?>
+      <?= cnav('outlets',$activeNav,'/client/outlets.php','bi-buildings','Outlets / Branches') ?>
       <div class="nav-section">Account</div>
       <?= cnav('plans',$activeNav,'/client/plans.php','bi-gem','Plans & Billing') ?>
       <?= cnav('referrals',$activeNav,'/client/referrals.php','bi-gift','Refer & Earn') ?>
@@ -91,6 +96,12 @@ $canOrder = $tenant['ordering_mode'] !== 'view_only';
     </nav>
   </aside>
   <div class="content">
+    <?php if (!empty($_SESSION['hq_tenant_id'])): ?>
+      <div class="alert alert-info rounded-0 mb-0 py-2 text-center small">
+        <i class="bi bi-buildings"></i> You are managing the branch <b><?= e($tenant['restaurant_name']) ?></b>.
+        <a href="#" onclick="AK.post(AK.base+'/api/outlets.php?action=back',{}).then(r=>{ if(r.status==='success') location.href=r.data.redirect; else AK.toast('error',r.message); });return false;">Back to HQ</a>
+      </div>
+    <?php endif; ?>
     <?php if ($impersonating): ?>
       <div class="alert alert-warning rounded-0 mb-0 py-2 text-center small">
         You are impersonating this client. <a href="<?= e(BASE_URL) ?>/admin/impersonate.php?stop=1">Return to Super Admin</a>

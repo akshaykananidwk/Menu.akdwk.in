@@ -127,6 +127,12 @@ $currency = $tenant['currency'] ?: '₹';
       <div class="row g-1"><div class="col-6"><input id="kName" class="form-control form-control-sm" placeholder="Name"></div>
         <div class="col-6"><input id="kMobile" class="form-control form-control-sm" placeholder="Mobile" inputmode="numeric"></div></div>
     </div>
+    <div id="tipBox" class="border rounded p-2 mt-2" style="display:none">
+      <div class="small fw-semibold mb-1"><i class="bi bi-heart"></i> Tip (optional, not added to the bill)</div>
+      <div class="row g-1"><div class="col-4"><input id="tipAmt" type="number" min="0" step="1" class="form-control form-control-sm" placeholder="₹ 0"></div>
+        <div class="col-4"><select id="tipMode" class="form-select form-select-sm"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option></select></div>
+        <div class="col-4"><select id="tipStaff" class="form-select form-select-sm"><option value="0">Waiter of order</option></select></div></div>
+    </div>
     <div class="mt-2 d-flex justify-content-between"><span>Received</span><b id="payRecv"></b></div>
     <div class="d-flex justify-content-between"><span id="payDiffLbl">Balance</span><b id="payDiff"></b></div>
   </div>
@@ -345,8 +351,8 @@ const POS=window.POS={
   },
   cancelOrder(){
     if(!S.orderId) return;
-    AK.confirm('Cancel this order? Stock will be returned.').then(ok=>{ if(!ok) return;
-      AK.post(B+'/api/order.php?action=status',{order_id:S.orderId,status:'cancelled'}).then(res=>{ if(done(res,'Order cancelled')){ reset(); load().then(renderBill); } }); });
+    Swal.fire({title:'Cancel this order?',text:'Stock will be returned.',input:'text',inputPlaceholder:'Reason (customer left, wrong order …)',showCancelButton:true,confirmButtonText:'Cancel order',confirmButtonColor:'#dc3545'}).then(r=>{ if(!r.isConfirmed) return;
+      AK.post(B+'/api/order.php?action=status',{order_id:S.orderId,status:'cancelled',reason:r.value||''}).then(res=>{ if(done(res,'Order cancelled')){ reset(); load().then(renderBill); } }); });
   },
   // ---- payment ----
   payDlg(){
@@ -358,6 +364,8 @@ const POS=window.POS={
     if(S.order.meta&&['zomato','swiggy'].includes(S.order.meta.source)) modes.unshift(['online',S.order.meta.source.charAt(0).toUpperCase()+S.order.meta.source.slice(1)]);
     document.getElementById('quickPay').innerHTML=modes.map(m=>`<button class="btn btn-sm btn-outline-success" onclick="POS.quick('${m[0]}')">${esc(m[1])} full</button>`).join('');
     document.getElementById('payRows').innerHTML=''; POS.addPayRow(modes[0][0],tot);
+    { const tb=document.getElementById('tipBox'); if(tb){ tb.style.display=S.boot.features.tips?'':'none'; document.getElementById('tipAmt').value='';
+        const ts=document.getElementById('tipStaff'); if(ts.options.length<2){ (S.boot.staff||[]).forEach(x=>{ const o=document.createElement('option'); o.value=x.id; o.textContent=x.name; ts.appendChild(o); }); } ts.value='0'; } }
     document.getElementById('kName').value=S.order.customer_name&&S.order.customer_name!=='Walk-in'?S.order.customer_name:''; document.getElementById('kMobile').value=S.order.customer_mobile||'';
     POS.payCalc(); bootstrap.Modal.getOrCreateInstance(document.getElementById('payModal')).show();
   },
@@ -387,7 +395,8 @@ const POS=window.POS={
   },
   settle(){
     const id=S.orderId;
-    api('settle',{order_id:id,payments:POS.payRows(),khata_name:document.getElementById('kName').value,khata_mobile:document.getElementById('kMobile').value}).then(res=>{
+    api('settle',{order_id:id,payments:POS.payRows(),khata_name:document.getElementById('kName').value,khata_mobile:document.getElementById('kMobile').value,
+      tip:+(document.getElementById('tipAmt').value||0),tip_mode:document.getElementById('tipMode').value,tip_staff_id:+document.getElementById('tipStaff').value}).then(res=>{
       if(!done(res)) return;
       bootstrap.Modal.getOrCreateInstance(document.getElementById('payModal')).hide();
       if(res.data.change>0) Swal.fire({icon:'success',title:'Return change',text:money(res.data.change)});

@@ -55,7 +55,7 @@ body{margin:0}
       <input class="form-check-input" type="checkbox" id="soundToggle" checked>
       <label class="form-check-label small" for="soundToggle">Sound</label>
     </div>
-    <a href="<?= e(BASE_URL) ?>/kitchen/logout.php" class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i> Logout</a>
+    <a href="<?= e(BASE_URL) ?>/staffhub/index.php" class="btn btn-sm btn-outline-light me-1" title="Attendance, checklist, shift"><i class="bi bi-fingerprint"></i></a> <a href="<?= e(BASE_URL) ?>/kitchen/logout.php" class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i> Logout</a>
   </div>
 </div>
 

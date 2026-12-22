@@ -459,6 +459,13 @@ try {
                 [':i' => $orderId, ':t' => $tid]);
             if (!$order) { jsonError('Order not found.', 404); }
 
+            // v1.20: staff permissions (owners are never limited; defaults keep the old behaviour).
+            if ($newStatus === 'cancelled' && $order['status'] !== 'cancelled' && !isClient() && function_exists('staffCan')) {
+                if (!staffCan('cancel_order')) { jsonError('You are not allowed to cancel orders. Please ask the manager.', 403); }
+                if (staffCan('cancel_reason') && trim((string)($_POST['reason'] ?? '')) === '') { jsonError('Please type the reason for cancelling.', 422, ['need_reason' => true]); }
+            }
+            $GLOBALS['AK_PREV_STATUS'] = $order['status'];
+
             db_update('orders', ['status' => $newStatus, 'updated_at' => date('Y-m-d H:i:s')], ['id' => $orderId]);
             if ($newStatus !== $order['status']) { orderAfterStatus($orderId, $tid, $newStatus); }
 
@@ -505,6 +512,9 @@ try {
             $order = db_one('SELECT * FROM ' . tbl('orders') . ' WHERE id = :i AND tenant_id = :t',
                 [':i' => $orderId, ':t' => $tid]);
             if (!$order) { jsonError('Order not found.', 404); }
+            if (!isClient() && function_exists('staffCan') && !staffCan('collect_payment')) {
+                jsonError('You are not allowed to collect payment. Please ask the cashier.', 403);
+            }
 
             // "Due" means collected later -> keep it pending; everything else is paid.
             $payStatus = ($mode === 'due') ? 'pending'
@@ -541,6 +551,16 @@ try {
                 } catch (Throwable $e) {
                     error_log('collect WA failed: ' . $e->getMessage());
                 }
+            }
+
+            // v1.20: optional tip collected with the bill.
+            $tip = round((float)($_POST['tip'] ?? 0), 2);
+            if ($tip > 0 && $tip <= 100000) {
+                try {
+                    db_insert('order_tips', ['tenant_id' => $tid, 'order_id' => $orderId,
+                        'staff_id' => (int)($_POST['tip_staff_id'] ?? 0) ?: ($order['staff_id'] ?: (isStaff() ? (int)$_SESSION['staff_id'] : null)),
+                        'amount' => $tip, 'mode' => $storeMode === 'cash' ? 'cash' : $storeMode]);
+                } catch (Throwable $e) { }
             }
 
             jsonSuccess('Payment recorded.', [

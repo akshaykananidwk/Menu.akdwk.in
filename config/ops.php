@@ -100,6 +100,14 @@ function orderAfterStatus(int $orderId, int $tid, string $status): void {
             orderMetaSave($orderId, $tid, ['delivery_status' => 'delivered']);
         }
     }    if (function_exists('growthAfterStatus')) { growthAfterStatus($orderId, $tid, $status); }   // v1.19 stamps, referral, reversals
+    if ($status === 'cancelled' && function_exists('voidLog')) {                                     // v1.20 who cancelled & why
+        try {
+            $o = db_one('SELECT id, order_no, total FROM ' . tbl('orders') . ' WHERE id = :i', [':i' => $orderId]);
+            $qty = (int)db_val('SELECT COALESCE(SUM(qty),0) FROM ' . tbl('order_items') . ' WHERE order_id = :i', [':i' => $orderId]);
+            $reason = (string)($GLOBALS['AK_VOID_REASON'] ?? ($_POST['reason'] ?? ''));
+            if ($o) { voidLog($tid, $o, 'order', null, $qty, (float)$o['total'], $reason, $GLOBALS['AK_PREV_STATUS'] ?? null); }
+        } catch (Throwable $e) { }
+    }
 }
 
 // -----------------------------------------------------------------------------

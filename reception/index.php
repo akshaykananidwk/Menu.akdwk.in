@@ -53,7 +53,7 @@ body{background:#eef1f6;padding-bottom:76px;font-family:system-ui}
 <div class="topbar">
   <div><i class="bi bi-clipboard2-check"></i> <strong id="topTitle">Reception</strong>
     <div class="small opacity-75"><?= e($tenant['restaurant_name']) ?> · <?= e($_SESSION['staff_name'] ?? '') ?></div></div>
-  <a href="<?= e(BASE_URL) ?>/reception/logout.php" class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i></a>
+  <div class="text-nowrap"><a href="<?= e(BASE_URL) ?>/staffhub/index.php" class="btn btn-sm btn-outline-light me-1" title="Attendance, checklist, shift"><i class="bi bi-fingerprint"></i></a><a href="<?= e(BASE_URL) ?>/reception/logout.php" class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i></a></div>
 </div>
 
 <!-- ============ ORDER VIEW ============ -->
@@ -240,9 +240,11 @@ function pollOrders(){
     }).catch(()=>{});
 }
 window.adv=function(id,status){
+  let reason='';
+  if(status==='cancelled'){ reason=prompt('Cancel this order? Type the reason:',''); if(reason===null) return; }
   fetch(B+'/api/order.php?action=status',{method:'POST',
     headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':CSRF},
-    body:new URLSearchParams({order_id:id,status:status,csrf_token:CSRF}).toString()}).then(r=>r.json()).then(()=>pollOrders());
+    body:new URLSearchParams({order_id:id,status:status,reason:reason,csrf_token:CSRF}).toString()}).then(r=>r.json()).then(res=>{ if(res&&res.status!=='success'&&res.message) alert(res.message); pollOrders(); });
 };
 const SVCLABEL={call:'🔔 Call Waiter',bill:'🧾 Bring Bill',water:'💧 Water',clean:'🧹 Clean Table'};
 function pollSvc(){
