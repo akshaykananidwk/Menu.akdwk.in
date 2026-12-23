@@ -71,6 +71,22 @@ require __DIR__ . '/_header.php';
         <button class="btn btn-primary mt-3">Save Ordering</button>
       </form>
       <hr class="my-4">
+      <?php $mf = menuFoodCfg((int)$tenant['id']); $mfChipVeg = (string)tset((int)$tenant['id'], 'menu_chip_veg', '1') !== '0'; $mfChipNon = (string)tset((int)$tenant['id'], 'menu_chip_nonveg', '1') !== '0'; ?>
+      <form class="settingsForm" data-section="menu_food" onsubmit="saveSettings(event)">
+        <h6 class="fw-semibold"><i class="bi bi-circle-fill text-success"></i> Veg / Non-Veg on the customer menu <span class="text-muted fw-normal">· વેજ / નોન-વેજ</span></h6>
+        <label class="form-label mt-2">Which items customers see</label>
+        <div class="d-flex flex-wrap gap-3">
+          <div class="form-check"><input class="form-check-input" type="radio" name="menu_food_type" value="all" id="mfAll" <?= $mf['type']==='all'?'checked':'' ?>><label class="form-check-label" for="mfAll">All items (Veg + Non-Veg)</label></div>
+          <div class="form-check"><input class="form-check-input" type="radio" name="menu_food_type" value="veg" id="mfVeg" <?= $mf['type']==='veg'?'checked':'' ?>><label class="form-check-label" for="mfVeg"><i class="bi bi-circle-fill text-success"></i> Veg only</label></div>
+          <div class="form-check"><input class="form-check-input" type="radio" name="menu_food_type" value="nonveg" id="mfNon" <?= $mf['type']==='nonveg'?'checked':'' ?>><label class="form-check-label" for="mfNon"><i class="bi bi-circle-fill text-danger"></i> Non-Veg only</label></div>
+        </div>
+        <p class="text-muted small mb-2">Veg only → non-veg (and egg) items are hidden from the QR menu, website, kiosk and AI chat. Non-Veg only → veg items are hidden. Items are not deleted, and staff (POS / waiter) still see everything.</p>
+        <label class="form-label">Filter buttons on the menu <span class="text-muted small">(only when “All items” is chosen)</span></label>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="menu_chip_veg" value="1" id="mfChipVeg" <?= $mfChipVeg?'checked':'' ?>><label class="form-check-label" for="mfChipVeg">Show the <b>Veg</b> button</label></div>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="menu_chip_nonveg" value="1" id="mfChipNon" <?= $mfChipNon?'checked':'' ?>><label class="form-check-label" for="mfChipNon">Show the <b>Non-Veg</b> button</label></div>
+        <button class="btn btn-primary mt-2">Save</button>
+      </form>
+      <hr class="my-4">
       <form class="settingsForm" data-section="seo" onsubmit="saveSettings(event)">
         <h6 class="fw-semibold"><i class="bi bi-search"></i> Search Engine Visibility</h6>
         <div class="form-check form-switch mt-2">

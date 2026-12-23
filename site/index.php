@@ -32,6 +32,7 @@ $todayKey = strtolower(date('D'));
 $events = siteEventsNow($tid, 6);
 $gallery = db_all('SELECT image, caption FROM ' . tbl('site_gallery') . ' WHERE tenant_id = :t ORDER BY sort_order, id LIMIT 30', [':t' => $tid]);
 $menu = getTenantMenu($tid, false);
+menuApplyFoodType($tid, $menu);
 $popular = [];
 foreach ($menu['categories'] as $c) { foreach ($c['items'] as $it) { if ($it['image'] && ((int)$it['is_bestseller'] || count($popular) < 4)) $popular[(int)$it['id']] = $it; } }
 usort($popular, fn($a, $b) => (int)$b['is_bestseller'] <=> (int)$a['is_bestseller']);

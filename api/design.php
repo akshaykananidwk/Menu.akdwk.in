@@ -162,6 +162,16 @@ try {
                 if (isset($_POST['whatsapp_no']))     { $data['whatsapp_no']     = trim($_POST['whatsapp_no']) ?: null; }
             }
 
+            // v1.22.3: Veg / Non-Veg on the guest menu (stored per restaurant, not on the tenants row).
+            if ($sub === 'menu_food') {
+                $ft = (string)($_POST['menu_food_type'] ?? 'all');
+                tsetSave($tid, 'menu_food_type', in_array($ft, ['all', 'veg', 'nonveg'], true) ? $ft : 'all');
+                tsetSave($tid, 'menu_chip_veg', !empty($_POST['menu_chip_veg']) ? '1' : '0');
+                tsetSave($tid, 'menu_chip_nonveg', !empty($_POST['menu_chip_nonveg']) ? '1' : '0');
+                logActivity('tenant', $tid, 'Updated settings (menu_food: ' . $ft . ')');
+                jsonSuccess('Settings saved.');
+            }
+
             if ($sub === 'seo' || $sub === '') {
                 if (isset($_POST['allow_indexing'])) {
                     $data['allow_indexing'] = !empty($_POST['allow_indexing']) ? 1 : 0;

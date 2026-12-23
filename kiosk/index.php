@@ -16,6 +16,7 @@ if (!$tenant) {
 }
 $tid = (int)$tenant['id'];
 $menu = getTenantMenu($tid, true);
+menuApplyFoodType($tid, $menu);
 $cats = [];
 foreach ($menu['categories'] as $c) {
     $items = [];

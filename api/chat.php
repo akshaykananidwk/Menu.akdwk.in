@@ -61,6 +61,7 @@ try {
 
     // ---- Build a compact menu context -------------------------------------
     $menu = getTenantMenu($tid, true);
+    menuApplyFoodType($tid, $menu);
     $lines = [];
     $itemCount = 0;
     foreach ($menu['categories'] as $c) {

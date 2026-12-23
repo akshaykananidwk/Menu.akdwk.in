@@ -108,8 +108,8 @@ body{font-family:<?= $lang==='gu'?"'Noto Sans Gujarati',":'' ?>'Poppins',system-
 <div class="px-3 py-3">
   <input id="search" class="form-control form-control-sm mb-2" placeholder="<?= __('search') ?>...">
   <div class="d-flex gap-2 flex-wrap justify-content-center">
-    <span class="filterchip" data-filter="veg"><?= __('veg') ?></span>
-    <span class="filterchip" data-filter="nonveg"><?= __('non_veg') ?></span>
+    <?php if ($foodCfg['chip_veg'] ?? true): ?><span class="filterchip" data-filter="veg"><?= __('veg') ?></span><?php endif; ?>
+    <?php if ($foodCfg['chip_nonveg'] ?? true): ?><span class="filterchip" data-filter="nonveg"><?= __('non_veg') ?></span><?php endif; ?>
     <span class="filterchip" data-filter="best"><?= __('bestseller') ?></span>
   </div>
 </div>

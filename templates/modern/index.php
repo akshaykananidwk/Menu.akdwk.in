@@ -289,8 +289,8 @@ footer.brand-foot b{color:var(--ink);font-weight:600;}
   </div>
 </div>
 <div class="filters">
-  <span class="filterchip" data-filter="veg"><i class="bi bi-circle-fill g"></i> <?= __('veg') ?></span>
-  <span class="filterchip" data-filter="nonveg"><i class="bi bi-circle-fill r"></i> <?= __('non_veg') ?></span>
+  <?php if ($foodCfg['chip_veg'] ?? true): ?><span class="filterchip" data-filter="veg"><i class="bi bi-circle-fill g"></i> <?= __('veg') ?></span><?php endif; ?>
+  <?php if ($foodCfg['chip_nonveg'] ?? true): ?><span class="filterchip" data-filter="nonveg"><i class="bi bi-circle-fill r"></i> <?= __('non_veg') ?></span><?php endif; ?>
   <span class="filterchip" data-filter="jain"><i class="bi bi-flower1 g"></i> <?= __('jain') ?></span>
   <span class="filterchip" data-filter="best"><i class="bi bi-star-fill y"></i> <?= __('bestseller') ?></span>
 </div>

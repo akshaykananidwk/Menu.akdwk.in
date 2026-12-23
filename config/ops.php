@@ -34,6 +34,38 @@ function tsetSave(int $tid, string $key, $value): void {
     unset($__tset_cache[$tid]);
 }
 
+// -----------------------------------------------------------------------------
+// v1.22.3: Veg / Non-Veg on the guest menu (Settings → Ordering → Veg / Non-Veg on menu)
+// -----------------------------------------------------------------------------
+
+/**
+ * Guest-menu food settings: which items guests see (all / veg / nonveg) and whether the
+ * Veg and Non-Veg filter buttons are shown (each separately). Defaults keep the old menu.
+ */
+function menuFoodCfg(int $tid): array {
+    $type = (string)tset($tid, 'menu_food_type', 'all');
+    if (!in_array($type, ['all', 'veg', 'nonveg'], true)) { $type = 'all'; }
+    return [
+        'type'        => $type,
+        // A filter button is useless when the menu already shows only one kind.
+        'chip_veg'    => $type === 'all' && (string)tset($tid, 'menu_chip_veg', '1') !== '0',
+        'chip_nonveg' => $type === 'all' && (string)tset($tid, 'menu_chip_nonveg', '1') !== '0',
+    ];
+}
+
+/** Drop the items guests must not see (Veg only / Non-Veg only), and categories left empty. */
+function menuApplyFoodType(int $tid, array &$menu): void {
+    $type = menuFoodCfg($tid)['type'];
+    if ($type === 'all' || empty($menu['categories'])) return;
+    $want = $type === 'veg' ? 1 : 0;
+    foreach ($menu['categories'] as $k => &$cat) {
+        $cat['items'] = array_values(array_filter($cat['items'] ?? [], fn($it) => (int)($it['is_veg'] ?? 1) === $want));
+        if (!$cat['items']) { unset($menu['categories'][$k]); }
+    }
+    unset($cat);
+    $menu['categories'] = array_values($menu['categories']);
+}
+
 /** Business day starts at 4 AM so late-night service stays in the same day. */
 function businessDayStart(?string $date = null): string {
     if ($date) return $date . ' 04:00:00';

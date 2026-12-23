@@ -26,6 +26,7 @@ try {
     if ($text === '') { jsonError('Please say or type your order.'); }
 
     $menu = getTenantMenu($tid, true);
+    menuApplyFoodType($tid, $menu);
     $items = [];
     foreach ($menu['categories'] as $c) { foreach ($c['items'] as $it) { if ((int)$it['is_available'] === 1) $items[(int)$it['id']] = $it; } }
     if (!$items) { jsonError('The menu is empty right now.'); }

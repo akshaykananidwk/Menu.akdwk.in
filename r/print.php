@@ -19,6 +19,7 @@ $photos = !empty($_GET['photos']);
 $style = in_array($_GET['style'] ?? '', ['classic', 'modern', 'dark'], true) ? $_GET['style'] : 'classic';
 $brand = function_exists('bizBrandForMenu') ? bizBrandForMenu($tid, (string)($_GET['brand'] ?? '')) : null;
 $menu = getTenantMenu($tid, false);
+menuApplyFoodType($tid, $menu);
 if ($brand) { bizFilterMenuByBrand($tid, $menu, (int)$brand['id']); }
 $name = $brand['name'] ?? $tenant['restaurant_name'];
 $logo = ($brand['logo'] ?? '') ?: $tenant['logo'];

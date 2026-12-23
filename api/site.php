@@ -146,6 +146,7 @@ try {
         $hoursTxt = [];
         foreach (siteHours($tenant, $cfg) as $h) { $hoursTxt[] = $h['label'] . ': ' . ($h['closed'] ? 'Closed' : (($h['open'] && $h['close']) ? date('g:i A', strtotime($h['open'])) . ' – ' . date('g:i A', strtotime($h['close'])) : 'not set')); }
         $menu = getTenantMenu($tid, false);
+        menuApplyFoodType($tid, $menu);
         $cats = array_map(fn($c) => $c['name'], $menu['categories']);
         $desc = $cfg['site_about'] !== '' ? mb_substr($cfg['site_about'], 0, 750) : ($tenant['restaurant_name'] . ' in ' . ($tenant['city'] ?: 'your city') . ' serves ' . implode(', ', array_slice($cats, 0, 6)) . '. See our full menu with prices and order online: ' . publicMenuUrl($tenant['slug']));
         if (!empty($_GET['ai']) && ($ai = bizAi($tid, "Write a Google Business Profile description (max 700 characters, plain text, no hashtags, no emojis) for this Indian restaurant. Name: {$tenant['restaurant_name']}. City: {$tenant['city']}. Menu categories: " . implode(', ', array_slice($cats, 0, 12)) . '. About: ' . mb_substr($cfg['site_about'], 0, 600), 'google_desc', 0.5)) !== '') {
@@ -165,6 +166,7 @@ try {
     if ($action === 'google_items_csv') {
         stNeed($tid, 'google_profile');
         $menu = getTenantMenu($tid, false);
+        menuApplyFoodType($tid, $menu);
         $rows = [];
         foreach ($menu['categories'] as $c) { foreach ($c['items'] as $it) { $rows[] = [$c['name'], $it['name'], number_format((float)$it['price'], 2, '.', ''), mb_substr(strip_tags((string)$it['description']), 0, 250), (int)$it['is_veg'] ? 'Vegetarian' : '']; } }
         csvDownload('google-menu-' . $tenant['slug'] . '.csv', ['Section', 'Item name', 'Price (INR)', 'Description', 'Dietary'], $rows);

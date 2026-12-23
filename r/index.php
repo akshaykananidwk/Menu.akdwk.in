@@ -55,6 +55,8 @@ recordMenuView((int)$tenant['id']);
 
 // ---- Build menu + template context ------------------------------------------
 $menuData     = getTenantMenu((int)$tenant['id'], true);
+menuApplyFoodType((int)$tenant['id'], $menuData);   // v1.22.3 Veg only / Non-Veg only
+$foodCfg      = menuFoodCfg((int)$tenant['id']);     // templates: Veg / Non-Veg filter buttons
 // v1.21: cloud-kitchen brand menu (/r/{slug}?brand={code}) shows only that brand's dishes and name.
 $menuBrand = null;
 try {

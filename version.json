@@ -1,13 +1,8 @@
 {
-    "version": "1.22.2",
-    "released_on": "2026-12-22",
+    "version": "1.22.3",
+    "released_on": "2026-12-23",
     "min_php": "8.0",
     "changelog": [
-        "Meta Conversions API: with a Meta access token (Admin → SEO Manager), each paid plan is sent to Meta from the server once per invoice number (event ID = invoice number, value before GST in INR), only when the owner accepted cookies; mobile and e-mail are SHA-256 hashed. Without a token, the browser Pixel still sends the purchase after consent. Test and retry buttons; failures retried by the cron",
-        "GA4 server sending no longer stops Meta purchases: GA4 and Meta are claimed separately, and the browser only sends what the server does not",
-        "Google Ads: purchases are counted only through the imported GA4 purchase conversion; the direct Ads purchase conversion is removed",
-        "Owners who never answered the cookie question: purchases are no longer sent (new default 'Do not send'); a cookie choice made later in the panel is now saved",
-        "Privacy Policy explains the hashed data sent to Meta",
-        "Town pages: unconfirmed claims removed (Khambhalia ghee, Porbandar khajli, Morbi tiles and clocks); WhatsApp support in Gujarati and English restored"
+        "Veg / Non-Veg on the customer menu (Settings → Ordering): show all items, Veg only or Non-Veg only on the QR menu, website, kiosk, printed menu and AI chat; and show or hide the Veg and Non-Veg filter buttons separately. Staff screens still show every item"
     ]
 }
