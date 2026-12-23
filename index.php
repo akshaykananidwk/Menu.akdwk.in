@@ -35,6 +35,21 @@ try {
     $proofs = db_all('SELECT p.*, t.slug, t.logo, t.status AS t_status FROM ' . tbl('home_proofs') . ' p LEFT JOIN ' . tbl('tenants') . ' t ON t.id = p.tenant_id
                       WHERE p.status = 1 AND p.permission_confirmed = 1 ORDER BY p.sort_order, p.id LIMIT 3');
 } catch (Throwable $e) { $proofs = []; }
+// v1.23.1 Every feature of the platform, grouped. Built from the plan feature registry, so a
+// feature added there shows up here (and in the structured data) automatically.
+$featureGroups = ['Menu & QR basics' => [
+    'AI Menu Import from a photo', 'QR code for the menu and for every table', 'Print-ready QR standee designs',
+    'Mobile digital menu in English + ગુજરાતી', 'Choice of menu designs, your logo & colours', 'Installable menu app (PWA)',
+    'Veg / Non-Veg menu setting', 'Thermal & network (IP) printer bills and KOT', 'Menu Report: opens, QR scans per table, sources',
+]];
+try {
+    foreach (planFeatureRegistry() as $f) {
+        $grp = $f['group'] === 'Multi-outlet' ? 'Business' : $f['group'];   // keep cards balanced
+        $featureGroups[$grp][] = preg_replace('/\s*\((?:customer QR|by phone)\)$/', '', $f['label']);
+    }
+} catch (Throwable $e) { }
+$featureGroups = array_map(fn($l) => array_values(array_unique($l)), $featureGroups);
+$featureTotal = array_sum(array_map('count', $featureGroups));
 $demoSlug = (string)getSetting('demo_menu_slug', '');
 $demoUrl = '';
 if ($demoSlug !== '') {
@@ -96,6 +111,7 @@ $ogImage = $logo ? mediaUrl($logo) : (BASE_URL . '/assets/img/food/paneer-tikka.
     '@type' => 'SoftwareApplication', 'name' => $siteName,
     'applicationCategory' => 'BusinessApplication', 'operatingSystem' => 'Web',
     'description' => $seoDesc, 'url' => BASE_URL . '/', 'image' => $ogImage,
+    'featureList' => array_merge(...array_values($featureGroups)),
     'offers' => array_map(fn($p) => [
         '@type' => 'Offer', 'price' => (string)(float)$p['price'],
         'priceCurrency' => 'INR', 'name' => $p['name'],
@@ -210,6 +226,12 @@ a.proof-card:hover{background:rgba(255,255,255,.2);color:#fff}
 
 /* ---- Sections ---- */
 section{padding:70px 0}
+.af-card{height:100%;padding:1.2rem 1.3rem;border:1px solid var(--line);border-radius:18px;background:#fff}
+.af-h{font-size:1.02rem;font-weight:800;margin:0 0 .6rem;display:flex;justify-content:space-between;align-items:center}
+.af-h span{font-size:.72rem;font-weight:700;color:var(--p);background:color-mix(in srgb,var(--p) 12%,#fff);border-radius:999px;padding:.15rem .55rem}
+.af-list{list-style:none;padding:0;margin:0;font-size:.88rem;color:#334155}
+.af-list li{padding:.22rem 0;display:flex;gap:.45rem;align-items:flex-start}
+.af-list li i{color:#16a34a;margin-top:.12rem}
 .sec-head{max-width:640px;margin:0 auto 2.6rem;text-align:center}
 .sec-head h2{font-size:clamp(1.6rem,3.6vw,2.3rem)}
 .sec-head p{color:var(--muted)}
@@ -399,6 +421,26 @@ footer a{color:#cbd5e1}
   </div>
 </div></section>
 
+<!-- All features (v1.23.1) -->
+<section id="all-features"><div class="container">
+  <div class="sec-head reveal">
+    <div class="pill"><?= (int)$featureTotal ?>+ features</div>
+    <h2>Everything <?= e($siteName) ?> can do</h2>
+    <p>The complete list of features for restaurants, cafés, hotels and cloud kitchens: menu, ordering, billing, stock, staff, accounts, marketing, AI and reports.</p>
+  </div>
+  <div class="row g-3">
+    <?php foreach ($featureGroups as $g => $items): ?>
+      <div class="col-md-6 col-lg-4 reveal">
+        <div class="af-card">
+          <h3 class="af-h"><?= e($g) ?> <span><?= count($items) ?></span></h3>
+          <ul class="af-list"><?php foreach ($items as $it): ?><li><i class="bi bi-check2-circle"></i> <?= e($it) ?></li><?php endforeach; ?></ul>
+        </div>
+      </div>
+    <?php endforeach; ?>
+  </div>
+  <p class="text-center text-muted small mt-3 mb-0">Some features depend on the plan you choose — see <a href="#pricing">plans</a>.</p>
+</div></section>
+
 <!-- How it works -->
 <section id="how" style="background:var(--soft)"><div class="container">
   <div class="sec-head reveal">
@@ -527,7 +569,7 @@ catch (Throwable $e) { $homeCities = []; }
       <div class="col-6 col-md-3">
         <h6 class="text-white-50 text-uppercase small">Product</h6>
         <div class="d-flex flex-column gap-2 small">
-          <a href="#features">Features</a><a href="#how">How it works</a>
+          <a href="#features">Features</a><a href="#all-features">All features</a><a href="#how">How it works</a>
           <?php if ($plans): ?><a href="#pricing">Pricing</a><?php endif; ?>
           <a href="<?= e(BASE_URL) ?>/free-qr-code-generator">Free QR Code Generator</a>
           <a href="<?= e(BASE_URL) ?>/blog">Blog &amp; Guides</a>

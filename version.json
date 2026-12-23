@@ -1,8 +1,9 @@
 {
-    "version": "1.23.0",
+    "version": "1.23.1",
     "released_on": "2026-12-23",
     "min_php": "8.0",
     "changelog": [
+        "Home page: new 'Everything Krishna menu can do' section listing every feature (95+) in groups, also added to the Google structured data (featureList). Built from the plan feature list, so new features appear automatically",
         "Admin → Full Report: website visitors, page views, menu opens, table QR scans, main QR / direct opens, sign-ups, paid plans, plan revenue, orders and sales for Today / Yesterday / This week / Last 7 / Last 30 / This month / Last month / This year / All time or custom dates, with % change vs the previous period, trend chart, CSV export and a restaurant filter",
         "Where visitors come from (Google, Google Ads, Facebook, Instagram, WhatsApp, YouTube, e-mail, campaigns, other websites, QR), sign-ups and paid plans by source, utm campaigns, referring websites, top pages (with landing counts), devices and busiest hours",
         "Google Search Console connection (Admin → SEO Manager): the real Google search words with clicks, impressions, CTR and position, plus the top pages on Google",
