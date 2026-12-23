@@ -68,6 +68,7 @@ $canOrder = $tenant['ordering_mode'] !== 'view_only';
       <?= cnav('customers',$activeNav,'/client/customers.php','bi-person-vcard','Customers',$canOrder) ?>
       <?= cnav('loyalty',$activeNav,'/client/loyalty.php','bi-award','Loyalty',$canOrder) ?>
       <?= cnav('payments',$activeNav,'/client/payments.php','bi-credit-card','Online Payment',$canOrder) ?>
+      <?= cnav('menu_report',$activeNav,'/client/analytics.php','bi-clipboard-data','Menu Report') ?>
       <?= cnav('reports',$activeNav,'/client/reports.php','bi-graph-up','Reports',$canOrder) ?>
       <?= cnav('insights',$activeNav,'/client/insights.php','bi-lightbulb','AI Advisor',$canOrder) ?>
       <div class="nav-section">Billing &amp; Stock</div>

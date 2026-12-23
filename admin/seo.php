@@ -28,7 +28,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!empty($_POST['meta_capi_token_clear'])) { setSetting('meta_capi_token', ''); }
             elseif ($tok !== '') { setSetting('meta_capi_token', mb_substr(preg_replace('/\s+/', '', $tok), 0, 600)); }
             if (isset($_POST['meta_graph_version'])) { $gv = trim((string)$_POST['meta_graph_version']); setSetting('meta_graph_version', preg_match('/^v\d{2}\.\d$/', $gv) ? $gv : 'v26.0'); }
+            // v1.23 Google Search Console: property + service-account JSON key (write-only).
+            if (isset($_POST['gsc_property'])) { setSetting('gsc_property', mb_substr(trim((string)$_POST['gsc_property']), 0, 200)); }
+            $saj = trim((string)($_POST['gsc_sa_json'] ?? ''));
+            if (!empty($_POST['gsc_sa_json_clear'])) { setSetting('gsc_sa_json', ''); }
+            elseif ($saj !== '') {
+                $jj = json_decode($saj, true);
+                if (is_array($jj) && !empty($jj['client_email']) && !empty($jj['private_key'])) { setSetting('gsc_sa_json', json_encode(['client_email' => $jj['client_email'], 'private_key' => $jj['private_key']])); }
+                else { $_SESSION['mp_test'] = 'Search Console: that is not a service-account JSON key (needs client_email and private_key). Nothing saved.'; }
+            }
             if (isset($_POST['meta_test_event_code'])) { setSetting('meta_test_event_code', mb_substr(preg_replace('/[^A-Za-z0-9]/', '', (string)$_POST['meta_test_event_code']), 0, 40)); }
+        } elseif ($a === 'gsc_test') {
+            // fresh numbers, not the 6-hour cache
+            try { db_query('DELETE FROM ' . tbl('gsc_cache') . " WHERE cache_key LIKE 'q\\_%'"); } catch (Throwable $e) { }
+            $r = gscQuery(date('Y-m-d', strtotime('-30 days')), date('Y-m-d', strtotime('-2 days')), 'query', 5);
+            $_SESSION['mp_test'] = $r['error'] ?: ('Search Console connected: ' . count($r['rows']) . ' search word(s) found for the last 30 days. See Admin → Full Report.');
         } elseif ($a === 'capi_test') {
             // Sends ONE sample Purchase marked with a Test Event Code: it shows in Events Manager → Test events only.
             $code = preg_replace('/[^A-Za-z0-9]/', '', (string)($_POST['test_code'] ?? '')) ?: trim((string)getSetting('meta_test_event_code', ''));
@@ -214,6 +228,19 @@ $cityCount = count($cities);
             </tr><?php endforeach; ?></tbody></table></div>
           <?php endif; ?>
         </div></div>
+        <div class="col-12" id="gsc"><div class="border rounded-3 p-3 bg-light">
+          <div class="fw-semibold mb-1"><i class="bi bi-google"></i> Google Search Console — real search words in the Full Report</div>
+          <div class="small text-muted mb-2">1) Google Cloud Console → create a project → enable <b>Google Search Console API</b> → IAM → Service accounts → create one → Keys → Add key → JSON. 2) Search Console → Settings → Users and permissions → Add user → paste the service account e-mail (permission: Restricted). 3) Paste the property and the JSON file below.</div>
+          <div class="row g-2">
+            <div class="col-md-5"><label class="form-label small mb-0">Property</label><input name="gsc_property" class="form-control form-control-sm" value="<?= $v('gsc_property') ?>" placeholder="sc-domain:menu.akdwk.in  or  https://menu.akdwk.in/"></div>
+            <div class="col-md-7"><label class="form-label small mb-0">Service-account JSON key</label>
+              <?php $hasGsc = trim((string)getSetting('gsc_sa_json', '')) !== ''; $gscMail = $hasGsc ? (string)(json_decode((string)getSetting('gsc_sa_json', ''), true)['client_email'] ?? '') : ''; ?>
+              <textarea name="gsc_sa_json" class="form-control form-control-sm font-monospace" rows="2" autocomplete="off" placeholder="<?= $hasGsc ? 'Saved (' . e($gscMail) . ') — leave blank to keep it' : 'Paste the whole JSON file here' ?>"></textarea>
+              <?php if ($hasGsc): ?><div class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="gsc_sa_json_clear" value="1" id="gscClr"><label class="form-check-label" for="gscClr">Remove the saved key</label></div><?php endif; ?>
+              <div class="form-text">Only the e-mail and private key are kept, on the server; never shown again. Read-only access.</div></div>
+          </div>
+          <button type="submit" form="gscTestForm" class="btn btn-outline-secondary btn-sm mt-2"><i class="bi bi-plug"></i> Test Search Console connection</button>
+        </div></div>
         <div class="col-12"><label class="form-label">Default site meta description</label>
           <input name="seo_description" class="form-control" maxlength="160" value="<?= $v('seo_description') ?>"></div>
         <div class="col-12"><label class="form-label">Default keywords</label>
@@ -223,6 +250,7 @@ $cityCount = count($cities);
     </div></form>
     <form method="post" id="mpTestForm" class="d-none"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="mp_test"></form>
     <form method="post" id="mpResendForm" class="d-none"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="mp_resend"></form>
+    <form method="post" id="gscTestForm" class="d-none"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="gsc_test"></form>
     <form method="post" id="capiTestForm" class="d-none"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="capi_test"></form>
     <form method="post" id="capiResendForm" class="d-none"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="do" value="capi_resend"></form>
     <div class="card mt-3"><div class="card-body d-flex flex-wrap gap-2 align-items-center">

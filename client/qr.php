@@ -15,7 +15,7 @@ $publicUrl = publicMenuUrl($slug);
 $qrRel  = 'uploads/qr/' . $slug . '.png';
 $qrPath = UPLOAD_PATH . '/qr/' . $slug . '.png';
 if (!file_exists($qrPath)) {
-    $gen = generateQr($publicUrl, $slug);
+    $gen = generateQr($publicUrl . '?src=qr', $slug);   // v1.23: scans of new QRs are counted as "Menu QR scan"
     if ($gen) { $qrRel = $gen; }
 }
 $qrExists = file_exists($qrPath);

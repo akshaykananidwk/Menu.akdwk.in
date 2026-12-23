@@ -52,6 +52,8 @@ $_SESSION['lang'] = $lang;
 
 // ---- Record the menu open for scan analytics (once per device/day) ----------
 recordMenuView((int)$tenant['id']);
+// v1.23: detailed row for the report (source, device, which table QR).
+trafficRecord('menu', (int)$tenant['id'], (int)($tableRow['id'] ?? 0), '/r/' . $tenant['slug']);
 
 // ---- Build menu + template context ------------------------------------------
 $menuData     = getTenantMenu((int)$tenant['id'], true);
@@ -102,4 +104,7 @@ try {
         if ($__bar !== '') { $__html = stripos($__html, '</body>') !== false ? substr_replace($__html, $__bar . '</body>', strripos($__html, '</body>'), 7) : $__html . $__bar; }
     }
 } catch (Throwable $e) { error_log('menu bar: ' . $e->getMessage()); }
+// v1.23: what guests search for in the menu (for the restaurant's report).
+$__js = trafficSearchScript((int)$tenant['id']);
+$__html = stripos($__html, '</body>') !== false ? substr_replace($__html, $__js . '</body>', strripos($__html, '</body>'), 7) : $__html . $__js;
 echo $__html;

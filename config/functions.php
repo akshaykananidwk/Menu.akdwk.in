@@ -1901,6 +1901,8 @@ function maybeTrackSiteVisit(): void {
         if (strlen($uri) > 180) { $uri = substr($uri, 0, 180); }
 
         recordSiteVisit($uri);
+        // v1.23: detailed row (source, device, campaign) for marketing pages; menus are recorded in r/index.php.
+        if ($uri !== '/r/*' && function_exists('trafficRecord')) { trafficRecord('site', 0, 0, $uri); }
     } catch (Throwable $e) { /* analytics must never break a page */ }
 }
 
